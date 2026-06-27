@@ -21,6 +21,10 @@
     --accent-soft: #eaf3ee;
     --accent-on: #ffffff;
     --err: #c0392b;
+    --warn-bg: #fdf3e3;
+    --warn-fg: #9a6b00;
+    --bad-bg: #fdecea;
+    --bad-fg: #c0392b;
     --shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
     --divider: #e2e8f0;
     --focus-ring: 0 0 0 3px rgba(58, 125, 94, 0.30);
@@ -28,7 +32,6 @@
     --radius-field: 10px;
   }
 
-  /* Dark palette, shared by system-dark (auto) and explicit dark choice */
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme]) {
       color-scheme: dark;
@@ -45,6 +48,10 @@
       --accent-soft: #142a20;
       --accent-on: #06140d;
       --err: #ff7a6b;
+      --warn-bg: #2a2310;
+      --warn-fg: #e7b85c;
+      --bad-bg: #2a1614;
+      --bad-fg: #ff8a7a;
       --shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
       --divider: #24324a;
       --focus-ring: 0 0 0 3px rgba(92, 186, 138, 0.32);
@@ -66,6 +73,10 @@
     --accent-soft: #142a20;
     --accent-on: #06140d;
     --err: #ff7a6b;
+    --warn-bg: #2a2310;
+    --warn-fg: #e7b85c;
+    --bad-bg: #2a1614;
+    --bad-fg: #ff8a7a;
     --shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
     --divider: #24324a;
     --focus-ring: 0 0 0 3px rgba(92, 186, 138, 0.32);
@@ -111,6 +122,7 @@
     display: block; font-size: 0.72rem; font-weight: 600; text-transform: uppercase;
     letter-spacing: 0.04em; color: var(--label); margin-bottom: 0.4rem;
   }
+  .field .opt { color: var(--muted); font-weight: 400; text-transform: none; letter-spacing: 0; }
   input[type=number] {
     width: 100%; padding: 0.7rem 0.8rem; font-size: 1rem;
     border: 1px solid var(--border); border-radius: var(--radius-field);
@@ -125,7 +137,6 @@
   input[type=number]:disabled { opacity: 0.6; cursor: not-allowed; }
   input.derived { font-weight: 700; border-style: dashed; }
 
-  /* Segmented control: which field is auto-computed */
   .compute-pick { margin-bottom: 1.4rem; }
   .compute-pick .pick-label {
     display: block; font-size: 0.72rem; font-weight: 600; text-transform: uppercase;
@@ -147,17 +158,28 @@
 
   .err { color: var(--err); min-height: 1.2em; font-size: 0.85rem; margin-top: 0.8rem; }
 
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 0.9rem; }
+  @media (max-width: 380px) { .grid2 { grid-template-columns: 1fr; } }
+
   /* Results */
   .hero {
     display: flex; align-items: baseline; justify-content: space-between; gap: 1rem;
     background: var(--accent-soft); border-radius: var(--radius-field);
     padding: 1rem 1.15rem; margin-bottom: 1.25rem;
   }
-  .hero .k {
-    font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em;
-    color: var(--accent-strong);
-  }
+  .hero .k { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: var(--accent-strong); }
   .hero .v { font-size: clamp(1.4rem, 4.5vw, 1.7rem); font-weight: 800; font-variant-numeric: tabular-nums; }
+
+  .aff {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 1rem;
+    margin-bottom: 1.25rem; padding: 0.7rem 0.9rem; border-radius: var(--radius-field); font-size: 0.9rem;
+  }
+  .aff[hidden] { display: none; }
+  .aff .aff-k { font-weight: 600; }
+  .aff .aff-msg { opacity: 0.85; font-weight: 400; }
+  .aff.good { background: var(--accent-soft); color: var(--accent-strong); }
+  .aff.warn { background: var(--warn-bg); color: var(--warn-fg); }
+  .aff.bad { background: var(--bad-bg); color: var(--bad-fg); }
 
   .out { display: grid; grid-template-columns: 1fr auto; gap: 0.5rem 1rem; align-items: baseline; }
   .out .k { color: var(--muted); font-size: 0.9rem; }
@@ -170,6 +192,46 @@
   .out .group:first-child { margin-top: 0; }
   .out .v.big { font-size: 1.15rem; font-weight: 800; }
 
+  .linkcard {
+    margin-top: 1rem; padding: 0.85rem 1rem; background: var(--accent-soft);
+    border-radius: var(--radius-field); font-size: 0.88rem; color: var(--text);
+  }
+  .ext-link { color: var(--accent-strong); font-weight: 700; text-decoration: none; white-space: nowrap; }
+  .ext-link:hover { text-decoration: underline; }
+
+  /* Charts + table */
+  .chart { width: 100%; height: auto; display: block; }
+  .legend { display: flex; gap: 1.2rem; align-items: center; font-size: 0.78rem; color: var(--muted); margin-top: 0.4rem; }
+  .legend .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 0.35rem; vertical-align: middle; }
+  .legend .dot.buy { background: var(--accent); }
+  .legend .dot.rent { background: var(--muted); }
+
+  .amort-wrap { margin-top: 1rem; max-height: 300px; overflow: auto; border: 1px solid var(--divider); border-radius: var(--radius-field); }
+  table.amort { width: 100%; border-collapse: collapse; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+  table.amort th, table.amort td { padding: 0.45rem 0.65rem; text-align: right; border-bottom: 1px solid var(--divider); white-space: nowrap; }
+  table.amort th:first-child, table.amort td:first-child { text-align: left; }
+  table.amort thead th { position: sticky; top: 0; background: var(--card); color: var(--muted); font-weight: 600; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.03em; }
+  table.amort tbody tr:last-child td { border-bottom: 0; }
+
+  /* Rent vs buy */
+  .rb-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin: 1.1rem 0; }
+  .rb-box { background: var(--input-bg); border: 1px solid var(--border); border-radius: var(--radius-field); padding: 0.85rem; text-align: center; }
+  .rb-box .lab { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin-bottom: 0.3rem; }
+  .rb-box .num { font-size: 1.15rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .rb-box .sub { font-size: 0.68rem; color: var(--muted); margin-top: 0.35rem; line-height: 1.35; }
+  .rb-verdict { margin-top: 0.9rem; padding: 0.8rem 1rem; border-radius: var(--radius-field); font-size: 0.9rem; font-weight: 600; }
+  .rb-verdict[hidden] { display: none; }
+  .rb-verdict.buy { background: var(--accent-soft); color: var(--accent-strong); }
+  .rb-verdict.rent { background: var(--warn-bg); color: var(--warn-fg); }
+  .rb-sub { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--accent-strong); margin: 1.5rem 0 0.85rem; }
+  .rb-recap { background: var(--input-bg); border: 1px solid var(--border); border-radius: var(--radius-field); padding: 0.8rem 0.9rem; margin: 1rem 0 0.25rem; }
+  .rb-recap .lab { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+  .rb-recap-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-top: 0.55rem; }
+  .rb-recap-grid .rk { display: block; font-size: 0.78rem; color: var(--muted); }
+  .rb-recap-grid .rv { display: block; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .fh { display: block; font-size: 0.7rem; color: var(--muted); margin-top: 0.3rem; line-height: 1.4; }
+
+  .note { display: block; margin-top: 0.7rem; color: var(--muted); font-size: 0.78rem; line-height: 1.55; }
   .hint { display: block; margin-top: 1.1rem; color: var(--muted); font-size: 0.78rem; line-height: 1.55; }
 </style>
 </head>
@@ -218,13 +280,19 @@
 
   <div class="card">
     <h2 class="card-title">Condizioni del mutuo</h2>
-    <div class="field">
-      <label for="rate">Tasso annuo fisso (%)</label>
-      <input id="rate" type="number" min="0" step="0.01" value="3.20">
+    <div class="grid2">
+      <div class="field">
+        <label for="rate">Tasso annuo fisso (%)</label>
+        <input id="rate" type="number" min="0" step="0.01" value="3.20">
+      </div>
+      <div class="field">
+        <label for="years">Durata (anni)</label>
+        <input id="years" type="number" min="1" max="50" step="1" value="25">
+      </div>
     </div>
     <div class="field">
-      <label for="years">Durata (anni)</label>
-      <input id="years" type="number" min="1" max="50" step="1" value="25">
+      <label for="income">Reddito netto mensile (€) <span class="opt">— opzionale, per la sostenibilità</span></label>
+      <input id="income" type="number" min="0" step="100" placeholder="es. 2.500">
     </div>
   </div>
 
@@ -234,6 +302,11 @@
     <div class="hero">
       <span class="k">Rata mensile</span>
       <span class="v" id="r_payment">—</span>
+    </div>
+
+    <div id="aff" class="aff" hidden>
+      <span class="aff-k">Sostenibilità rata</span>
+      <span><strong id="aff_val">—</strong> <span id="aff_msg" class="aff-msg"></span></span>
     </div>
 
     <div class="out">
@@ -248,31 +321,134 @@
       <div class="group">Costo del finanziamento</div>
       <div class="k">Interessi totali</div><div class="v" id="r_interest">—</div>
       <div class="k">Interessi medi annui</div><div class="v" id="r_interest_year">—</div>
-      <div class="k">Interessi / capitale finanziato</div><div class="v" id="r_taeg">—</div>
+      <div class="k">Interessi / capitale finanziato</div><div class="v" id="r_ratio">—</div>
+      <div class="k">Tasso annuo effettivo (TAE)</div><div class="v" id="r_tae">—</div>
       <div class="k">Montante (capitale + interessi)</div><div class="v" id="r_total">—</div>
 
       <div class="group">Totale fuori tasca</div>
       <div class="k">Anticipo + montante</div><div class="v big" id="r_grand">—</div>
     </div>
-    <small class="hint">Formula: M = P·r / (1 − (1+r)<sup>−n</sup>), con r tasso mensile = tasso annuo / 12 e n = anni · 12. Niente spese, imposte o assicurazioni.</small>
+
+    <div class="linkcard">
+      Questo calcolo non include imposte, notaio, agenzia e assicurazioni (quindi il TAE qui è al netto dei costi). Per la stima completa dei costi accessori e del TAEG usa
+      <a class="ext-link" href="https://casaninja.it/calcolatore" target="_blank" rel="noopener noreferrer">CasaNinja →</a>
+    </div>
+    <small class="hint">Formula: M = P·r / (1 − (1+r)<sup>−n</sup>), con r tasso mensile = tasso annuo / 12 e n = anni · 12.</small>
+  </div>
+
+  <div class="card">
+    <h2 class="card-title">Andamento del debito</h2>
+    <div id="debt_chart"></div>
+    <div class="amort-wrap">
+      <table class="amort">
+        <thead><tr><th>Anno</th><th>Interessi</th><th>Capitale</th><th>Debito residuo</th></tr></thead>
+        <tbody id="amort_body"></tbody>
+      </table>
+    </div>
+    <small class="note">Quota interessi e capitale per ciascun anno e debito residuo a fine anno. Nell'ammortamento alla francese gli interessi pesano di più all'inizio.</small>
+  </div>
+
+  <div class="card">
+    <h2 class="card-title">Affitto vs Acquisto</h2>
+    <p class="note">Confronta il <strong>patrimonio netto dopo N anni</strong>. Chi compra accumula valore nell'immobile (al netto del debito residuo); chi affitta investe la liquidità che non immobilizza. <strong>La rata e l'anticipo del mutuo calcolato qui sopra sono già inclusi nel lato "acquisto"</strong>. Ipotesi modificabili, non una previsione.</p>
+
+    <div class="rb-recap">
+      <span class="lab">Dal mutuo qui sopra — già inclusi nel lato acquisto</span>
+      <div class="rb-recap-grid">
+        <div><span class="rk">Anticipo iniziale</span><span class="rv" id="rb_in_down">—</span></div>
+        <div><span class="rk">Rata mensile</span><span class="rv" id="rb_in_rata">—</span></div>
+      </div>
+    </div>
+
+    <h3 class="rb-sub">Ipotesi comuni</h3>
+    <div class="grid2">
+      <div class="field">
+        <label for="rb_years">Orizzonte (anni)</label>
+        <input id="rb_years" type="number" min="1" max="50" step="1" value="10">
+        <span class="fh">Per quanti anni confronti le due scelte.</span>
+      </div>
+      <div class="field">
+        <label for="rb_invest">Rendimento investimenti (%/anno)</label>
+        <input id="rb_invest" type="number" step="0.1" value="4">
+        <span class="fh">Quanto rende la liquidità investita. Ipotesi più sensibile del modello.</span>
+      </div>
+    </div>
+
+    <h3 class="rb-sub">Se compri</h3>
+    <div class="grid2">
+      <div class="field">
+        <label for="rb_appr">Rivalutazione immobile (%/anno)</label>
+        <input id="rb_appr" type="number" step="0.1" value="1.5">
+        <span class="fh">Crescita stimata del valore della casa.</span>
+      </div>
+      <div class="field">
+        <label for="rb_own">Costi proprietà (€/mese)</label>
+        <input id="rb_own" type="number" min="0" step="10" value="150">
+        <span class="fh">Manutenzione, condominio, IMU (2ª casa). Oltre la rata.</span>
+      </div>
+      <div class="field">
+        <label for="rb_oneoff">Costi iniziali acquisto (€)</label>
+        <input id="rb_oneoff" type="number" min="0" step="500" value="0">
+        <span class="fh">Notaio, imposte, agenzia. Oltre l'anticipo.</span>
+      </div>
+    </div>
+
+    <h3 class="rb-sub">Se affitti</h3>
+    <div class="grid2">
+      <div class="field">
+        <label for="rb_rent">Affitto mensile (€)</label>
+        <input id="rb_rent" type="number" min="0" step="50" value="1000">
+        <span class="fh">Canone attuale per un'abitazione equivalente.</span>
+      </div>
+      <div class="field">
+        <label for="rb_infl">Inflazione affitto (%/anno)</label>
+        <input id="rb_infl" type="number" step="0.1" value="2">
+        <span class="fh">Aumento medio annuo del canone.</span>
+      </div>
+    </div>
+
+    <div class="rb-compare">
+      <div class="rb-box"><div class="lab">Comprando</div><div class="num" id="rb_buy">—</div><div class="sub" id="rb_buy_sub"></div></div>
+      <div class="rb-box"><div class="lab">Affittando</div><div class="num" id="rb_rentnw">—</div><div class="sub" id="rb_rent_sub"></div></div>
+    </div>
+    <p class="note" style="margin-top:0">La parte <strong>casa</strong> è il valore stimato dell'immobile meno il debito residuo: è patrimonio reale ma non liquido. A mutuo estinto coincide con l'intero valore della casa.</p>
+
+    <div class="out">
+      <div class="k">Differenza (compra − affitta)</div><div class="v" id="rb_diff">—</div>
+      <div class="k">Punto di pareggio</div><div class="v" id="rb_be">—</div>
+    </div>
+
+    <div id="rb_verdict" class="rb-verdict" hidden></div>
+
+    <div id="rb_chart" style="margin-top:1rem"></div>
+    <div class="legend"><span><span class="dot buy"></span>Comprando</span><span><span class="dot rent"></span>Affittando</span></div>
+
+    <small class="note">Patrimonio "sulla carta": non sottrae i costi di vendita dell'immobile a fine orizzonte. Il rendimento degli investimenti è l'ipotesi più sensibile. Per i costi iniziali d'acquisto: <a class="ext-link" href="https://casaninja.it/calcolatore" target="_blank" rel="noopener noreferrer">stima con CasaNinja →</a></small>
   </div>
 
 <script>
 (() => {
   const $ = id => document.getElementById(id);
   const cost = $('cost'), ltv = $('ltv'), loan = $('loan');
-  const rate = $('rate'), years = $('years');
+  const rate = $('rate'), years = $('years'), income = $('income');
   const err = $('err');
+
   const fmtEUR = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 2 });
+  const fmtEUR0 = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
   const fmtPct = new Intl.NumberFormat('it-IT', { style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const fmtInt = new Intl.NumberFormat('it-IT');
+  const axisFmt = v => Math.abs(v) >= 1000 ? Math.round(v / 1000) + 'k' : String(Math.round(v));
 
   const fields = { cost, ltv, loan };
-  const labelMap = { cost: 'costo immobile', ltv: 'LTV', loan: 'finanziato' };
+  const rb = {
+    years: $('rb_years'), rent: $('rb_rent'), infl: $('rb_infl'), appr: $('rb_appr'),
+    invest: $('rb_invest'), own: $('rb_own'), oneoff: $('rb_oneoff'),
+  };
 
-  function getDerived() {
-    return document.querySelector('input[name=derive]:checked').value;
-  }
+  let lastM = null; // last computed mortgage { C, P, M, n, r, rows, down }
+
+  const setText = (id, v) => { const el = $(id); if (el) el.textContent = v; };
+  const getDerived = () => document.querySelector('input[name=derive]:checked').value;
 
   function applyDerivedUI() {
     const d = getDerived();
@@ -283,83 +459,265 @@
     }
   }
 
+  const payment = (P, r, n) => r === 0 ? P / n : P * r / (1 - Math.pow(1 + r, -n));
+
+  function schedule(P, r, n, M) {
+    const rows = [];
+    let b = P;
+    for (let m = 1; m <= n; m++) {
+      const interest = b * r;
+      let principal = M - interest;
+      if (m === n) principal = b; // clear rounding remainder on the final instalment
+      b = Math.max(0, b - principal);
+      rows.push({ m, interest, principal, balance: b });
+    }
+    return rows;
+  }
+
+  function byYear(rows) {
+    const ys = [];
+    rows.forEach((row, i) => {
+      const y = Math.floor(i / 12);
+      if (!ys[y]) ys[y] = { year: y + 1, interest: 0, principal: 0, end: 0 };
+      ys[y].interest += row.interest;
+      ys[y].principal += row.principal;
+      ys[y].end = row.balance;
+    });
+    return ys;
+  }
+
   function recompute() {
     err.textContent = '';
     const d = getDerived();
-    const c = parseFloat(cost.value);
-    const l = parseFloat(ltv.value);
-    const p = parseFloat(loan.value);
+    const c = parseFloat(cost.value), l = parseFloat(ltv.value), p = parseFloat(loan.value);
 
     if (d === 'loan') {
-      if (!(c > 0) || !(l >= 0)) { err.textContent = 'Inserisci costo > 0 e LTV ≥ 0.'; return clearOutputs(); }
-      if (l > 100) { err.textContent = 'LTV non può superare 100%.'; return clearOutputs(); }
+      if (!(c > 0) || !(l >= 0)) { err.textContent = 'Inserisci costo > 0 e LTV ≥ 0.'; return clearAll(); }
+      if (l > 100) { err.textContent = 'LTV non può superare 100%.'; return clearAll(); }
       loan.value = (c * l / 100).toFixed(2);
     } else if (d === 'ltv') {
-      if (!(c > 0) || !(p >= 0)) { err.textContent = 'Inserisci costo > 0 e finanziato ≥ 0.'; return clearOutputs(); }
+      if (!(c > 0) || !(p >= 0)) { err.textContent = 'Inserisci costo > 0 e finanziato ≥ 0.'; return clearAll(); }
       const newLtv = p / c * 100;
-      if (newLtv > 100) { err.textContent = 'Finanziato supera il costo immobile (LTV > 100%).'; return clearOutputs(); }
+      if (newLtv > 100) { err.textContent = 'Finanziato supera il costo immobile (LTV > 100%).'; return clearAll(); }
       ltv.value = newLtv.toFixed(2);
     } else if (d === 'cost') {
-      if (!(p > 0) || !(l > 0)) { err.textContent = 'Inserisci finanziato > 0 e LTV > 0.'; return clearOutputs(); }
-      if (l > 100) { err.textContent = 'LTV non può superare 100%.'; return clearOutputs(); }
+      if (!(p > 0) || !(l > 0)) { err.textContent = 'Inserisci finanziato > 0 e LTV > 0.'; return clearAll(); }
+      if (l > 100) { err.textContent = 'LTV non può superare 100%.'; return clearAll(); }
       cost.value = (p / (l / 100)).toFixed(2);
     }
 
+    const C = parseFloat(cost.value);
     const P = parseFloat(loan.value);
-    const annualRate = parseFloat(rate.value);
+    const annual = parseFloat(rate.value);
     const n = Math.round(parseFloat(years.value) * 12);
 
-    if (!(P >= 0) || !(annualRate >= 0) || !(n > 0)) {
+    if (!(P >= 0) || !(annual >= 0) || !(n > 0)) {
       err.textContent = err.textContent || 'Controlla tasso e durata.';
-      return clearOutputs();
+      return clearAll();
     }
-    if (P === 0) { return showOutputs(0, n, 0, 0, 0); }
 
-    const r = annualRate / 100 / 12;
-    let M;
-    if (r === 0) {
-      M = P / n;
-    } else {
-      M = P * r / (1 - Math.pow(1 + r, -n));
-    }
+    const r = annual / 100 / 12;
+    const M = P === 0 ? 0 : payment(P, r, n);
+    const rows = P === 0 ? [] : schedule(P, r, n, M);
     const total = M * n;
     const interest = total - P;
-    const interestPctOfPrincipal = P > 0 ? interest / P : 0;
-    showOutputs(M, n, total, interest, interestPctOfPrincipal);
+    const ratio = P > 0 ? interest / P : 0;
+    const tae = r === 0 ? 0 : Math.pow(1 + r, 12) - 1;
+    const down = Math.max(0, C - P);
+    const downPct = C > 0 ? down / C : 0;
+
+    lastM = { C, P, M, n, r, rows, down };
+
+    setText('r_payment', fmtEUR.format(M));
+    setText('r_down', fmtEUR.format(down));
+    setText('r_down_pct', fmtPct.format(downPct));
+    setText('r_n', fmtInt.format(n));
+    setText('r_loan', fmtEUR.format(P));
+    setText('r_interest', fmtEUR.format(interest));
+    setText('r_interest_year', n > 0 ? fmtEUR.format(interest / (n / 12)) : '—');
+    setText('r_ratio', fmtPct.format(ratio));
+    setText('r_tae', fmtPct.format(tae));
+    setText('r_total', fmtEUR.format(total));
+    setText('r_grand', fmtEUR.format(down + total));
+
+    const yrs = byYear(rows);
+    updateAffordability(M);
+    renderDebtChart(P, yrs);
+    renderAmortTable(yrs);
+    computeRentVsBuy();
   }
 
-  function clearOutputs() {
-    for (const id of ['r_down','r_down_pct','r_payment','r_n','r_loan','r_interest','r_interest_year','r_taeg','r_total','r_grand']) $(id).textContent = '—';
+  function clearAll() {
+    ['r_payment','r_down','r_down_pct','r_n','r_loan','r_interest','r_interest_year','r_ratio','r_tae','r_total','r_grand']
+      .forEach(id => setText(id, '—'));
+    lastM = null;
+    updateAffordability(NaN);
+    $('debt_chart').innerHTML = '';
+    $('amort_body').innerHTML = '';
+    clearRentVsBuy();
   }
 
-  function showOutputs(M, n, total, interest, ratio) {
-    const yearsN = n / 12;
-    const c = parseFloat(cost.value);
-    const P = parseFloat(loan.value);
-    const down = (isFinite(c) && isFinite(P)) ? Math.max(0, c - P) : NaN;
-    const downPct = (isFinite(down) && c > 0) ? down / c : NaN;
-
-    $('r_down').textContent = isFinite(down) ? fmtEUR.format(down) : '—';
-    $('r_down_pct').textContent = isFinite(downPct) ? fmtPct.format(downPct) : '—';
-    $('r_payment').textContent = fmtEUR.format(M);
-    $('r_n').textContent = fmtInt.format(n);
-    $('r_loan').textContent = isFinite(P) ? fmtEUR.format(P) : '—';
-    $('r_interest').textContent = fmtEUR.format(interest);
-    $('r_interest_year').textContent = yearsN > 0 ? fmtEUR.format(interest / yearsN) : '—';
-    $('r_taeg').textContent = fmtPct.format(ratio);
-    $('r_total').textContent = fmtEUR.format(total);
-    $('r_grand').textContent = isFinite(down) ? fmtEUR.format(down + total) : '—';
+  // --- Affordability -------------------------------------------------------
+  function updateAffordability(M) {
+    const box = $('aff');
+    const inc = parseFloat(income.value);
+    if (!isFinite(M) || M <= 0 || !(inc > 0)) { box.hidden = true; box.className = 'aff'; return; }
+    const ratio = M / inc;
+    let cls = 'good', msg = 'sostenibile';
+    if (ratio > 0.35) { cls = 'bad'; msg = 'oltre la soglia bancaria (~35%)'; }
+    else if (ratio > 0.30) { cls = 'warn'; msg = 'al limite (30–35%)'; }
+    box.hidden = false;
+    box.className = 'aff ' + cls;
+    $('aff_val').textContent = fmtPct.format(ratio) + ' del reddito';
+    $('aff_msg').textContent = '· ' + msg;
   }
 
-  for (const el of [cost, ltv, loan, rate, years]) {
-    el.addEventListener('input', recompute);
+  // --- SVG line chart ------------------------------------------------------
+  function lineChart(series, opts) {
+    opts = opts || {};
+    const W = 360, H = 180, pad = { l: 40, r: 10, t: 10, b: 20 };
+    const xs = series.flatMap(s => s.data.map(d => d.x));
+    const ys = series.flatMap(s => s.data.map(d => d.y));
+    const minX = Math.min(...xs), maxX = Math.max(...xs);
+    const maxY = Math.max(1, ...ys);
+    const X = x => pad.l + (maxX === minX ? 0 : (x - minX) / (maxX - minX)) * (W - pad.l - pad.r);
+    const Y = y => H - pad.b - (y / maxY) * (H - pad.t - pad.b);
+
+    let svg = '';
+    [0, maxY / 2, maxY].forEach(t => {
+      const y = Y(t);
+      svg += `<line x1="${pad.l}" y1="${y.toFixed(1)}" x2="${W - pad.r}" y2="${y.toFixed(1)}" stroke="var(--divider)" stroke-width="1"/>`;
+      svg += `<text x="${pad.l - 4}" y="${(y + 3).toFixed(1)}" text-anchor="end" font-size="9" fill="var(--muted)">${axisFmt(t)}</text>`;
+    });
+    svg += `<text x="${X(minX).toFixed(1)}" y="${H - 5}" text-anchor="start" font-size="9" fill="var(--muted)">${minX}</text>`;
+    svg += `<text x="${X(maxX).toFixed(1)}" y="${H - 5}" text-anchor="end" font-size="9" fill="var(--muted)">${maxX} aa</text>`;
+
+    if (opts.breakevenYear != null) {
+      const x = X(opts.breakevenYear);
+      svg += `<line x1="${x.toFixed(1)}" y1="${pad.t}" x2="${x.toFixed(1)}" y2="${H - pad.b}" stroke="var(--accent)" stroke-width="1" stroke-dasharray="3 3"/>`;
+    }
+    series.forEach(s => {
+      const pts = s.data.map(d => `${X(d.x).toFixed(1)},${Y(d.y).toFixed(1)}`).join(' ');
+      if (s.fill) {
+        const area = `${X(s.data[0].x).toFixed(1)},${Y(0).toFixed(1)} ${pts} ${X(s.data[s.data.length - 1].x).toFixed(1)},${Y(0).toFixed(1)}`;
+        svg += `<polygon points="${area}" fill="${s.color}" opacity="0.12"/>`;
+      }
+      svg += `<polyline points="${pts}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    });
+    return `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="grafico">${svg}</svg>`;
   }
-  for (const r of document.querySelectorAll('input[name=derive]')) {
-    r.addEventListener('change', () => { applyDerivedUI(); recompute(); });
+
+  function renderDebtChart(P, ys) {
+    if (!ys.length) { $('debt_chart').innerHTML = ''; return; }
+    const data = [{ x: 0, y: P }].concat(ys.map(y => ({ x: y.year, y: y.end })));
+    $('debt_chart').innerHTML = lineChart([{ data, color: 'var(--accent)', fill: true }]);
+  }
+
+  function renderAmortTable(ys) {
+    $('amort_body').innerHTML = ys.map(y =>
+      `<tr><td>${y.year}</td><td>${fmtEUR0.format(y.interest)}</td><td>${fmtEUR0.format(y.principal)}</td><td>${fmtEUR0.format(y.end)}</td></tr>`
+    ).join('');
+  }
+
+  // --- Rent vs buy ---------------------------------------------------------
+  function clearRentVsBuy() {
+    ['rb_buy','rb_rentnw','rb_diff','rb_be','rb_in_down','rb_in_rata'].forEach(id => setText(id, '—'));
+    setText('rb_buy_sub', '');
+    setText('rb_rent_sub', '');
+    $('rb_verdict').hidden = true;
+    $('rb_chart').innerHTML = '';
+  }
+
+  function computeRentVsBuy() {
+    if (!lastM || lastM.P <= 0) { clearRentVsBuy(); return; }
+    const yrs = Math.max(1, Math.round(parseFloat(rb.years.value) || 0));
+    const rent0 = parseFloat(rb.rent.value);
+    if (!(rent0 >= 0)) { clearRentVsBuy(); return; }
+    const infl = (parseFloat(rb.infl.value) || 0) / 100;
+    const appr = (parseFloat(rb.appr.value) || 0) / 100;
+    const inv = (parseFloat(rb.invest.value) || 0) / 100;
+    const own = parseFloat(rb.own.value) || 0;
+    const oneoff = parseFloat(rb.oneoff.value) || 0;
+
+    const { C, P, M, n, r, down } = lastM;
+    setText('rb_in_down', fmtEUR0.format(down));
+    setText('rb_in_rata', fmtEUR.format(M));
+    const months = yrs * 12;
+    const im = Math.pow(1 + inv, 1 / 12) - 1; // monthly investment return
+
+    let renterPot = down + oneoff; // renter invests what the buyer spends upfront
+    let buyerPot = 0;
+    let balance = P;
+    let rent = rent0;
+    let beMonth = -1;
+
+    const buyArr = [{ x: 0, y: (C - balance) + buyerPot }];
+    const rentArr = [{ x: 0, y: renterPot }];
+
+    for (let m = 1; m <= months; m++) {
+      if (m > 1 && (m - 1) % 12 === 0) rent *= (1 + infl);
+      renterPot *= (1 + im);
+      buyerPot *= (1 + im);
+
+      let pay = 0;
+      if (m <= n) {
+        const interest = balance * r;
+        let principal = M - interest;
+        if (m === n) principal = balance;
+        balance = Math.max(0, balance - principal);
+        pay = M;
+      }
+      const buyerOut = pay + own;
+      if (buyerOut < rent) buyerPot += (rent - buyerOut);
+      else renterPot += (buyerOut - rent);
+
+      const homeVal = C * Math.pow(1 + appr, m / 12);
+      const buyNW = (homeVal - balance) + buyerPot;
+      const rentNW = renterPot;
+      if (beMonth < 0 && buyNW >= rentNW) beMonth = m;
+      if (m % 12 === 0) { buyArr.push({ x: m / 12, y: buyNW }); rentArr.push({ x: m / 12, y: rentNW }); }
+    }
+
+    const buyFinal = buyArr[buyArr.length - 1].y;
+    const rentFinal = rentArr[rentArr.length - 1].y;
+    const houseEqFinal = C * Math.pow(1 + appr, months / 12) - balance; // home value net of residual debt
+    const liquidFinal = buyerPot;                                       // invested surplus (cash)
+    const diff = buyFinal - rentFinal;
+    const beYear = beMonth < 0 ? null : Math.ceil(beMonth / 12);
+
+    setText('rb_buy', fmtEUR0.format(buyFinal));
+    setText('rb_rentnw', fmtEUR0.format(rentFinal));
+    setText('rb_buy_sub', `casa ${fmtEUR0.format(houseEqFinal)} (non liquida) + liquidi ${fmtEUR0.format(liquidFinal)}`);
+    setText('rb_rent_sub', 'tutta liquidità');
+    setText('rb_diff', (diff >= 0 ? '+ ' : '− ') + fmtEUR0.format(Math.abs(diff)));
+    setText('rb_be', beYear == null ? `oltre ${yrs} anni` : `~ ${beYear}° anno`);
+
+    const v = $('rb_verdict');
+    v.hidden = false;
+    if (diff >= 0) {
+      v.className = 'rb-verdict buy';
+      v.textContent = `Con queste ipotesi, comprare conviene: dopo ${yrs} anni saresti avanti di ${fmtEUR0.format(diff)}.`;
+    } else {
+      v.className = 'rb-verdict rent';
+      v.textContent = `Con queste ipotesi, affittare conviene: dopo ${yrs} anni saresti avanti di ${fmtEUR0.format(-diff)}.`;
+    }
+
+    $('rb_chart').innerHTML = lineChart(
+      [{ data: rentArr, color: 'var(--muted)' }, { data: buyArr, color: 'var(--accent)' }],
+      { breakevenYear: beYear }
+    );
+  }
+
+  // --- Wiring --------------------------------------------------------------
+  for (const el of [cost, ltv, loan, rate, years]) el.addEventListener('input', recompute);
+  income.addEventListener('input', () => { if (lastM) updateAffordability(lastM.M); else updateAffordability(NaN); });
+  for (const el of Object.values(rb)) el.addEventListener('input', computeRentVsBuy);
+  for (const radio of document.querySelectorAll('input[name=derive]')) {
+    radio.addEventListener('change', () => { applyDerivedUI(); recompute(); });
   }
 
   const themeSel = $('theme');
-  const applyTheme = (v) => {
+  const applyTheme = v => {
     if (v === 'auto') document.documentElement.removeAttribute('data-theme');
     else document.documentElement.setAttribute('data-theme', v);
   };
