@@ -7,39 +7,170 @@
 <title>Calcolatore Mutuo (ammortamento alla francese)</title>
 <style>
   :root {
-    color-scheme: light dark;
+    color-scheme: light;
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #64748b;
+    --label: #334155;
+    --border: #cbd5e1;
+    --input-bg: #f8fafc;
+    --input-bg-focus: #ffffff;
+    --accent: #3a7d5e;
+    --accent-strong: #2f6b50;
+    --accent-soft: #eaf3ee;
+    --accent-on: #ffffff;
     --err: #c0392b;
-    --border: #8886;
-    --border-soft: #8884;
-    --divider: #8883;
+    --shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+    --divider: #e2e8f0;
+    --focus-ring: 0 0 0 3px rgba(58, 125, 94, 0.30);
+    --radius-card: 20px;
+    --radius-field: 10px;
   }
-  @media (prefers-color-scheme: dark) {
-    :root { --err: #ff7a6b; }
-  }
-  :root[data-theme="light"] { color-scheme: light; --err: #c0392b; }
-  :root[data-theme="dark"]  { color-scheme: dark;  --err: #ff7a6b; }
 
-  body { font-family: system-ui, -apple-system, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; line-height: 1.4; }
-  .topbar { display: flex; justify-content: flex-end; margin-bottom: 0.25rem; }
-  .topbar select { font-size: 0.8rem; padding: 0.2rem 0.4rem; border-radius: 6px; border: 1px solid var(--border); background: transparent; color: inherit; }
-  h1 { font-size: 1.4rem; margin-bottom: 0.25rem; }
-  p.sub { margin-top: 0; opacity: 0.7; font-size: 0.9rem; }
-  fieldset { border: 1px solid var(--border-soft); border-radius: 8px; padding: 1rem 1.25rem; margin-bottom: 1rem; }
-  legend { padding: 0 0.5rem; font-weight: 600; }
-  .row { display: grid; grid-template-columns: 220px 1fr 1.25rem; gap: 0.5rem; align-items: center; margin: 0.4rem 0; }
-  label { font-size: 0.95rem; }
-  input[type=number] { width: 100%; padding: 0.4rem 0.5rem; font-size: 1rem; border: 1px solid var(--border); border-radius: 6px; background: transparent; color: inherit; }
-  input:disabled { opacity: 0.55; }
-  input.derived { font-weight: 600; }
-  .compute-pick { font-size: 0.85rem; opacity: 0.85; margin-bottom: 0.5rem; }
-  .out { display: grid; grid-template-columns: 1fr auto; gap: 0.35rem 1.5rem; align-items: baseline; }
-  .out .k { opacity: 0.75; font-size: 0.9rem; }
-  .out .v { font-size: 1.05rem; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
-  .out .group { grid-column: 1 / -1; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.55; margin-top: 0.8rem; padding-bottom: 0.15rem; border-bottom: 1px solid var(--divider); }
+  /* Dark palette, shared by system-dark (auto) and explicit dark choice */
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) {
+      color-scheme: dark;
+      --bg: #0b1220;
+      --card: #131c2e;
+      --text: #e6edf6;
+      --muted: #94a3b8;
+      --label: #b6c2d4;
+      --border: #2b3a52;
+      --input-bg: #0e1626;
+      --input-bg-focus: #0e1626;
+      --accent: #5cba8a;
+      --accent-strong: #7ad3a6;
+      --accent-soft: #142a20;
+      --accent-on: #06140d;
+      --err: #ff7a6b;
+      --shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      --divider: #24324a;
+      --focus-ring: 0 0 0 3px rgba(92, 186, 138, 0.32);
+    }
+  }
+  :root[data-theme="light"] { color-scheme: light; }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0b1220;
+    --card: #131c2e;
+    --text: #e6edf6;
+    --muted: #94a3b8;
+    --label: #b6c2d4;
+    --border: #2b3a52;
+    --input-bg: #0e1626;
+    --input-bg-focus: #0e1626;
+    --accent: #5cba8a;
+    --accent-strong: #7ad3a6;
+    --accent-soft: #142a20;
+    --accent-on: #06140d;
+    --err: #ff7a6b;
+    --shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    --divider: #24324a;
+    --focus-ring: 0 0 0 3px rgba(92, 186, 138, 0.32);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 1.5rem 1rem 3rem;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  .topbar { display: flex; justify-content: flex-end; margin-bottom: 1rem; }
+  .topbar label { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.75rem; color: var(--muted); }
+  .topbar select {
+    font-size: 0.8rem; padding: 0.35rem 0.55rem; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--card); color: inherit; cursor: pointer;
+  }
+
+  header { text-align: center; margin-bottom: 1.75rem; }
+  h1 { font-size: clamp(1.7rem, 5vw, 2.1rem); font-weight: 800; letter-spacing: -0.02em; margin: 0 0 0.5rem; }
+  p.sub { max-width: 32rem; margin: 0 auto; color: var(--muted); font-size: 0.95rem; }
+
+  .card {
+    background: var(--card);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow);
+    padding: 1.5rem;
+    margin-bottom: 1.25rem;
+  }
+  .card-title { font-size: 1.05rem; font-weight: 700; margin: 0 0 1.25rem; }
+
+  .field { margin-bottom: 1.1rem; }
+  .field:last-child { margin-bottom: 0; }
+  .field > label {
+    display: block; font-size: 0.72rem; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.04em; color: var(--label); margin-bottom: 0.4rem;
+  }
+  input[type=number] {
+    width: 100%; padding: 0.7rem 0.8rem; font-size: 1rem;
+    border: 1px solid var(--border); border-radius: var(--radius-field);
+    background: var(--input-bg); color: var(--text);
+    font-variant-numeric: tabular-nums;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+  }
+  input[type=number]:focus {
+    outline: none; border-color: var(--accent); background: var(--input-bg-focus);
+    box-shadow: var(--focus-ring);
+  }
+  input[type=number]:disabled { opacity: 0.6; cursor: not-allowed; }
+  input.derived { font-weight: 700; border-style: dashed; }
+
+  /* Segmented control: which field is auto-computed */
+  .compute-pick { margin-bottom: 1.4rem; }
+  .compute-pick .pick-label {
+    display: block; font-size: 0.72rem; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.04em; color: var(--muted); margin-bottom: 0.45rem;
+  }
+  .segmented {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.3rem;
+    background: var(--input-bg); border: 1px solid var(--border);
+    border-radius: 12px; padding: 0.25rem;
+  }
+  .segmented label {
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    font-size: 0.85rem; font-weight: 600; color: var(--muted);
+    padding: 0.5rem 0.4rem; border-radius: 9px; cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .segmented input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+  .segmented label:has(input:checked) { background: var(--accent); color: var(--accent-on); }
+
+  .err { color: var(--err); min-height: 1.2em; font-size: 0.85rem; margin-top: 0.8rem; }
+
+  /* Results */
+  .hero {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 1rem;
+    background: var(--accent-soft); border-radius: var(--radius-field);
+    padding: 1rem 1.15rem; margin-bottom: 1.25rem;
+  }
+  .hero .k {
+    font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em;
+    color: var(--accent-strong);
+  }
+  .hero .v { font-size: clamp(1.4rem, 4.5vw, 1.7rem); font-weight: 800; font-variant-numeric: tabular-nums; }
+
+  .out { display: grid; grid-template-columns: 1fr auto; gap: 0.5rem 1rem; align-items: baseline; }
+  .out .k { color: var(--muted); font-size: 0.9rem; }
+  .out .v { font-size: 1rem; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+  .out .group {
+    grid-column: 1 / -1; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em;
+    font-weight: 700; color: var(--accent-strong); margin-top: 1.1rem;
+    padding-bottom: 0.3rem; border-bottom: 1px solid var(--divider);
+  }
   .out .group:first-child { margin-top: 0; }
-  .out .v.big { font-size: 1.25rem; }
-  .err { color: var(--err); min-height: 1.4em; font-size: 0.9rem; margin-top: 0.5rem; }
-  small.hint { opacity: 0.6; font-size: 0.8rem; }
+  .out .v.big { font-size: 1.15rem; font-weight: 800; }
+
+  .hint { display: block; margin-top: 1.1rem; color: var(--muted); font-size: 0.78rem; line-height: 1.55; }
 </style>
 </head>
 <body>
@@ -52,59 +183,65 @@
       </select>
     </label>
   </div>
-  <h1>Calcolatore mutuo</h1>
-  <p class="sub">Ammortamento alla francese, tasso fisso. Scegli quale campo calcolare automaticamente fra costo, LTV e finanziato.</p>
 
-  <fieldset>
-    <legend>Immobile e finanziamento</legend>
+  <header>
+    <h1>Calcolatore mutuo</h1>
+    <p class="sub">Ammortamento alla francese, tasso fisso. Scegli quale campo calcolare automaticamente fra costo, LTV e finanziato.</p>
+  </header>
+
+  <div class="card">
+    <h2 class="card-title">Immobile e finanziamento</h2>
+
     <div class="compute-pick">
-      Campo calcolato:
-      <label><input type="radio" name="derive" value="loan" checked> finanziato</label>
-      <label><input type="radio" name="derive" value="ltv"> LTV</label>
-      <label><input type="radio" name="derive" value="cost"> costo immobile</label>
+      <span class="pick-label">Campo calcolato automaticamente</span>
+      <div class="segmented">
+        <label><input type="radio" name="derive" value="loan" checked> Finanziato</label>
+        <label><input type="radio" name="derive" value="ltv"> LTV</label>
+        <label><input type="radio" name="derive" value="cost"> Costo</label>
+      </div>
     </div>
 
-    <div class="row">
+    <div class="field">
       <label for="cost">Costo immobile (€)</label>
       <input id="cost" type="number" min="0" step="1000" value="300000">
-      <span></span>
     </div>
-    <div class="row">
+    <div class="field">
       <label for="ltv">LTV (%)</label>
       <input id="ltv" type="number" min="0" max="100" step="1" value="80">
-      <span>%</span>
     </div>
-    <div class="row">
+    <div class="field">
       <label for="loan">Importo finanziato (€)</label>
       <input id="loan" type="number" min="0" step="1000" value="240000">
-      <span></span>
     </div>
     <div id="err" class="err"></div>
-  </fieldset>
+  </div>
 
-  <fieldset>
-    <legend>Condizioni del mutuo</legend>
-    <div class="row">
+  <div class="card">
+    <h2 class="card-title">Condizioni del mutuo</h2>
+    <div class="field">
       <label for="rate">Tasso annuo fisso (%)</label>
       <input id="rate" type="number" min="0" step="0.01" value="3.20">
-      <span>%</span>
     </div>
-    <div class="row">
+    <div class="field">
       <label for="years">Durata (anni)</label>
       <input id="years" type="number" min="1" max="50" step="1" value="25">
-      <span>aa</span>
     </div>
-  </fieldset>
+  </div>
 
-  <fieldset>
-    <legend>Risultato</legend>
+  <div class="card">
+    <h2 class="card-title">Risultato</h2>
+
+    <div class="hero">
+      <span class="k">Rata mensile</span>
+      <span class="v" id="r_payment">—</span>
+    </div>
+
     <div class="out">
       <div class="group">Esborso iniziale</div>
       <div class="k">Anticipo versato (costo − finanziato)</div><div class="v" id="r_down">—</div>
       <div class="k">Anticipo sul costo immobile</div><div class="v" id="r_down_pct">—</div>
 
       <div class="group">Piano di rimborso</div>
-      <div class="k">Rata mensile</div><div class="v big" id="r_payment">—</div>
       <div class="k">Numero rate</div><div class="v" id="r_n">—</div>
       <div class="k">Capitale finanziato</div><div class="v" id="r_loan">—</div>
 
@@ -118,7 +255,7 @@
       <div class="k">Anticipo + montante</div><div class="v big" id="r_grand">—</div>
     </div>
     <small class="hint">Formula: M = P·r / (1 − (1+r)<sup>−n</sup>), con r tasso mensile = tasso annuo / 12 e n = anni · 12. Niente spese, imposte o assicurazioni.</small>
-  </fieldset>
+  </div>
 
 <script>
 (() => {
