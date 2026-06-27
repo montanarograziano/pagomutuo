@@ -203,6 +203,7 @@
   .chart { width: 100%; height: auto; display: block; }
   .legend { display: flex; gap: 1.2rem; align-items: center; font-size: 0.78rem; color: var(--muted); margin-top: 0.4rem; }
   .legend .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 0.35rem; vertical-align: middle; }
+  .legend.wrap { flex-wrap: wrap; row-gap: 0.4rem; }
   .legend .dot.buy { background: var(--accent); }
   .legend .dot.rent { background: var(--muted); }
 
@@ -350,15 +351,7 @@
 
   <div class="card">
     <h2 class="card-title">Affitto vs Acquisto</h2>
-    <p class="note">Confronta il <strong>patrimonio netto dopo N anni</strong>. Chi compra accumula valore nell'immobile (al netto del debito residuo); chi affitta investe la liquidità che non immobilizza. <strong>La rata e l'anticipo del mutuo calcolato qui sopra sono già inclusi nel lato "acquisto"</strong>. Ipotesi modificabili, non una previsione.</p>
-
-    <div class="rb-recap">
-      <span class="lab">Dal mutuo qui sopra — già inclusi nel lato acquisto</span>
-      <div class="rb-recap-grid">
-        <div><span class="rk">Anticipo iniziale</span><span class="rv" id="rb_in_down">—</span></div>
-        <div><span class="rk">Rata mensile</span><span class="rv" id="rb_in_rata">—</span></div>
-      </div>
-    </div>
+    <p class="note">Confronta il <strong>patrimonio netto dopo N anni</strong>: chi compra accumula valore nell'immobile (al netto del debito residuo), chi affitta investe la liquidità che non immobilizza (anticipo e differenza di rata). I campi dell'acquisto sono <strong>precompilati dal mutuo qui sopra ma modificabili in autonomia</strong>: il calcolo principale non cambia. È un modello con ipotesi, non una previsione.</p>
 
     <h3 class="rb-sub">Ipotesi comuni</h3>
     <div class="grid2">
@@ -375,7 +368,28 @@
     </div>
 
     <h3 class="rb-sub">Se compri</h3>
+    <span class="fh" style="margin:-0.4rem 0 0.85rem">In grigio i valori del mutuo qui sopra. Scrivi per sovrascriverli solo in questo confronto.</span>
     <div class="grid2">
+      <div class="field">
+        <label for="rb_cost">Prezzo immobile (€)</label>
+        <input id="rb_cost" type="number" min="0" step="1000">
+        <span class="fh">Valore d'acquisto della casa.</span>
+      </div>
+      <div class="field">
+        <label for="rb_down">Anticipo (€)</label>
+        <input id="rb_down" type="number" min="0" step="1000">
+        <span class="fh">Capitale versato all'inizio.</span>
+      </div>
+      <div class="field">
+        <label for="rb_rate">Tasso annuo (%)</label>
+        <input id="rb_rate" type="number" min="0" step="0.01">
+        <span class="fh">Tasso fisso del mutuo.</span>
+      </div>
+      <div class="field">
+        <label for="rb_dur">Durata mutuo (anni)</label>
+        <input id="rb_dur" type="number" min="1" max="50" step="1">
+        <span class="fh">Durata del finanziamento.</span>
+      </div>
       <div class="field">
         <label for="rb_appr">Rivalutazione immobile (%/anno)</label>
         <input id="rb_appr" type="number" step="0.1" value="1.5">
@@ -384,12 +398,18 @@
       <div class="field">
         <label for="rb_own">Costi proprietà (€/mese)</label>
         <input id="rb_own" type="number" min="0" step="10" value="150">
-        <span class="fh">Manutenzione, condominio, IMU (2ª casa). Oltre la rata.</span>
+        <span class="fh">Manutenzione, condominio, IMU. Oltre la rata.</span>
       </div>
       <div class="field">
         <label for="rb_oneoff">Costi iniziali acquisto (€)</label>
         <input id="rb_oneoff" type="number" min="0" step="500" value="0">
         <span class="fh">Notaio, imposte, agenzia. Oltre l'anticipo.</span>
+      </div>
+    </div>
+    <div class="rb-recap" style="margin-top:0.6rem">
+      <div class="rb-recap-grid">
+        <div><span class="rk">Rata mensile risultante</span><span class="rv" id="rb_rata_out">—</span></div>
+        <div><span class="rk">Importo finanziato</span><span class="rv" id="rb_loan_out">—</span></div>
       </div>
     </div>
 
@@ -423,6 +443,23 @@
     <div id="rb_chart" style="margin-top:1rem"></div>
     <div class="legend"><span><span class="dot buy"></span>Comprando</span><span><span class="dot rent"></span>Affittando</span></div>
 
+    <h3 class="rb-sub">Dove vanno i soldi (totale nell'orizzonte)</h3>
+    <div id="exp_chart"></div>
+    <div class="legend wrap" id="exp_legend"></div>
+    <div class="out" style="margin-top:0.8rem">
+      <div class="group">Comprando</div>
+      <div class="k">Anticipo → diventa casa</div><div class="v" id="exp_down">—</div>
+      <div class="k">Capitale rimborsato → casa</div><div class="v" id="exp_prin">—</div>
+      <div class="k">Interessi alla banca (persi)</div><div class="v" id="exp_int">—</div>
+      <div class="k">Costi proprietà (persi)</div><div class="v" id="exp_own">—</div>
+      <div class="k">Costi iniziali (persi)</div><div class="v" id="exp_oneoff">—</div>
+      <div class="k">Totale uscite</div><div class="v big" id="exp_buytot">—</div>
+
+      <div class="group">Affittando</div>
+      <div class="k">Affitto totale (perso)</div><div class="v" id="exp_rent">—</div>
+      <div class="k">Totale uscite</div><div class="v big" id="exp_renttot">—</div>
+    </div>
+
     <small class="note">Patrimonio "sulla carta": non sottrae i costi di vendita dell'immobile a fine orizzonte. Il rendimento degli investimenti è l'ipotesi più sensibile. Per i costi iniziali d'acquisto: <a class="ext-link" href="https://casaninja.it/calcolatore" target="_blank" rel="noopener noreferrer">stima con CasaNinja →</a></small>
   </div>
 
@@ -438,9 +475,11 @@
   const fmtPct = new Intl.NumberFormat('it-IT', { style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const fmtInt = new Intl.NumberFormat('it-IT');
   const axisFmt = v => Math.abs(v) >= 1000 ? Math.round(v / 1000) + 'k' : String(Math.round(v));
+  const numOr = (s, d) => { const x = parseFloat(s); return (s !== '' && isFinite(x)) ? x : d; };
 
   const fields = { cost, ltv, loan };
   const rb = {
+    cost: $('rb_cost'), down: $('rb_down'), rate: $('rb_rate'), dur: $('rb_dur'),
     years: $('rb_years'), rent: $('rb_rent'), infl: $('rb_infl'), appr: $('rb_appr'),
     invest: $('rb_invest'), own: $('rb_own'), oneoff: $('rb_oneoff'),
   };
@@ -526,7 +565,7 @@
     const down = Math.max(0, C - P);
     const downPct = C > 0 ? down / C : 0;
 
-    lastM = { C, P, M, n, r, rows, down };
+    lastM = { C, P, M, n, r, rows, down, annual, years: n / 12 };
 
     setText('r_payment', fmtEUR.format(M));
     setText('r_down', fmtEUR.format(down));
@@ -544,6 +583,7 @@
     updateAffordability(M);
     renderDebtChart(P, yrs);
     renderAmortTable(yrs);
+    syncRbPlaceholders();
     computeRentVsBuy();
   }
 
@@ -607,6 +647,36 @@
     return `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="grafico">${svg}</svg>`;
   }
 
+  function stackedBar(bars) {
+    const W = 360, H = 200, pad = { l: 40, r: 10, t: 12, b: 26 };
+    const totals = bars.map(b => b.segments.reduce((s, x) => s + x.value, 0));
+    const maxY = Math.max(1, ...totals);
+    const plotW = W - pad.l - pad.r;
+    const Y = v => H - pad.b - (v / maxY) * (H - pad.t - pad.b);
+    const bw = Math.min(70, plotW / (bars.length * 1.8));
+    let svg = '';
+    [0, maxY / 2, maxY].forEach(t => {
+      const y = Y(t);
+      svg += `<line x1="${pad.l}" y1="${y.toFixed(1)}" x2="${W - pad.r}" y2="${y.toFixed(1)}" stroke="var(--divider)"/>`;
+      svg += `<text x="${pad.l - 4}" y="${(y + 3).toFixed(1)}" text-anchor="end" font-size="9" fill="var(--muted)">${axisFmt(t)}</text>`;
+    });
+    bars.forEach((b, i) => {
+      const cx = pad.l + plotW * ((i + 0.5) / bars.length);
+      const x = cx - bw / 2;
+      let acc = 0;
+      b.segments.forEach(seg => {
+        if (seg.value > 0) {
+          const y1 = Y(acc + seg.value), h = Math.max(0, Y(acc) - y1);
+          svg += `<rect x="${x.toFixed(1)}" y="${y1.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" fill="${seg.color}"/>`;
+        }
+        acc += seg.value;
+      });
+      svg += `<text x="${cx.toFixed(1)}" y="${(Y(acc) - 4).toFixed(1)}" text-anchor="middle" font-size="9" fill="var(--muted)">${axisFmt(acc)}</text>`;
+      svg += `<text x="${cx.toFixed(1)}" y="${H - 9}" text-anchor="middle" font-size="10" fill="var(--text)" font-weight="600">${b.label}</text>`;
+    });
+    return `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="esborsi">${svg}</svg>`;
+  }
+
   function renderDebtChart(P, ys) {
     if (!ys.length) { $('debt_chart').innerHTML = ''; return; }
     const data = [{ x: 0, y: P }].concat(ys.map(y => ({ x: y.year, y: y.end })));
@@ -620,38 +690,62 @@
   }
 
   // --- Rent vs buy ---------------------------------------------------------
+  function syncRbPlaceholders() {
+    if (!lastM) return;
+    rb.cost.placeholder = String(Math.round(lastM.C));
+    rb.down.placeholder = String(Math.round(lastM.down));
+    rb.rate.placeholder = String(lastM.annual);
+    rb.dur.placeholder = String(Math.round(lastM.years));
+  }
+
   function clearRentVsBuy() {
-    ['rb_buy','rb_rentnw','rb_diff','rb_be','rb_in_down','rb_in_rata'].forEach(id => setText(id, '—'));
+    ['rb_buy','rb_rentnw','rb_diff','rb_be','rb_rata_out','rb_loan_out',
+     'exp_down','exp_prin','exp_int','exp_own','exp_oneoff','exp_buytot','exp_rent','exp_renttot']
+      .forEach(id => setText(id, '—'));
     setText('rb_buy_sub', '');
     setText('rb_rent_sub', '');
     $('rb_verdict').hidden = true;
     $('rb_chart').innerHTML = '';
+    $('exp_chart').innerHTML = '';
+    $('exp_legend').innerHTML = '';
   }
 
   function computeRentVsBuy() {
-    if (!lastM || lastM.P <= 0) { clearRentVsBuy(); return; }
-    const yrs = Math.max(1, Math.round(parseFloat(rb.years.value) || 0));
-    const rent0 = parseFloat(rb.rent.value);
-    if (!(rent0 >= 0)) { clearRentVsBuy(); return; }
-    const infl = (parseFloat(rb.infl.value) || 0) / 100;
-    const appr = (parseFloat(rb.appr.value) || 0) / 100;
-    const inv = (parseFloat(rb.invest.value) || 0) / 100;
-    const own = parseFloat(rb.own.value) || 0;
-    const oneoff = parseFloat(rb.oneoff.value) || 0;
+    if (!lastM) { clearRentVsBuy(); return; }
 
-    const { C, P, M, n, r, down } = lastM;
-    setText('rb_in_down', fmtEUR0.format(down));
-    setText('rb_in_rata', fmtEUR.format(M));
+    // Buy scenario: own editable fields, defaulting to the mortgage above when left blank.
+    const cost = Math.max(0, numOr(rb.cost.value, lastM.C));
+    const down = Math.max(0, numOr(rb.down.value, lastM.down));
+    const annual = Math.max(0, numOr(rb.rate.value, lastM.annual));
+    const yearsMort = Math.max(1, Math.round(numOr(rb.dur.value, lastM.years)));
+    const loan = Math.max(0, cost - down);
+    const rMonthly = annual / 100 / 12;
+    const nMort = yearsMort * 12;
+    const rata = loan > 0 ? payment(loan, rMonthly, nMort) : 0;
+
+    setText('rb_rata_out', fmtEUR.format(rata));
+    setText('rb_loan_out', fmtEUR0.format(loan));
+
+    const yrs = Math.max(1, Math.round(numOr(rb.years.value, 10)));
+    const rent0 = numOr(rb.rent.value, 0);
+    if (!(rent0 >= 0)) { clearRentVsBuy(); return; }
+    const infl = numOr(rb.infl.value, 0) / 100;
+    const appr = numOr(rb.appr.value, 0) / 100;
+    const inv = numOr(rb.invest.value, 0) / 100;
+    const own = Math.max(0, numOr(rb.own.value, 0));
+    const oneoff = Math.max(0, numOr(rb.oneoff.value, 0));
+
     const months = yrs * 12;
     const im = Math.pow(1 + inv, 1 / 12) - 1; // monthly investment return
 
     let renterPot = down + oneoff; // renter invests what the buyer spends upfront
     let buyerPot = 0;
-    let balance = P;
+    let balance = loan;
     let rent = rent0;
     let beMonth = -1;
+    let intPaid = 0, prinPaid = 0, rentPaid = 0, rataPaid = 0; // cumulative outflows
 
-    const buyArr = [{ x: 0, y: (C - balance) + buyerPot }];
+    const buyArr = [{ x: 0, y: (cost - balance) + buyerPot }];
     const rentArr = [{ x: 0, y: renterPot }];
 
     for (let m = 1; m <= months; m++) {
@@ -660,18 +754,23 @@
       buyerPot *= (1 + im);
 
       let pay = 0;
-      if (m <= n) {
-        const interest = balance * r;
-        let principal = M - interest;
-        if (m === n) principal = balance;
+      if (m <= nMort && balance > 0) {
+        const interest = balance * rMonthly;
+        let principal = rata - interest;
+        if (m === nMort) principal = balance;
+        principal = Math.min(principal, balance);
         balance = Math.max(0, balance - principal);
-        pay = M;
+        pay = rata;
+        intPaid += interest;
+        prinPaid += principal;
+        rataPaid += pay;
       }
       const buyerOut = pay + own;
       if (buyerOut < rent) buyerPot += (rent - buyerOut);
       else renterPot += (buyerOut - rent);
+      rentPaid += rent;
 
-      const homeVal = C * Math.pow(1 + appr, m / 12);
+      const homeVal = cost * Math.pow(1 + appr, m / 12);
       const buyNW = (homeVal - balance) + buyerPot;
       const rentNW = renterPot;
       if (beMonth < 0 && buyNW >= rentNW) beMonth = m;
@@ -680,8 +779,8 @@
 
     const buyFinal = buyArr[buyArr.length - 1].y;
     const rentFinal = rentArr[rentArr.length - 1].y;
-    const houseEqFinal = C * Math.pow(1 + appr, months / 12) - balance; // home value net of residual debt
-    const liquidFinal = buyerPot;                                       // invested surplus (cash)
+    const houseEqFinal = cost * Math.pow(1 + appr, months / 12) - balance; // home value net of residual debt
+    const liquidFinal = buyerPot;                                          // invested surplus (cash)
     const diff = buyFinal - rentFinal;
     const beYear = beMonth < 0 ? null : Math.ceil(beMonth / 12);
 
@@ -706,6 +805,35 @@
       [{ data: rentArr, color: 'var(--muted)' }, { data: buyArr, color: 'var(--accent)' }],
       { breakevenYear: beYear }
     );
+
+    // Expenses over the horizon: where every euro goes
+    const ownTotal = own * months;
+    const buyOut = down + rataPaid + ownTotal + oneoff;
+    const COL = { anticipo: '#2f8f5b', capitale: '#74c69d', interessi: '#e08a4f', costi: '#c97a8a', oneoff: '#b08a40', affitto: '#8aa0b8' };
+    $('exp_chart').innerHTML = stackedBar([
+      { label: 'Compri', segments: [
+        { value: down, color: COL.anticipo },
+        { value: prinPaid, color: COL.capitale },
+        { value: intPaid, color: COL.interessi },
+        { value: ownTotal, color: COL.costi },
+        { value: oneoff, color: COL.oneoff },
+      ] },
+      { label: 'Affitti', segments: [{ value: rentPaid, color: COL.affitto }] },
+    ]);
+    $('exp_legend').innerHTML = [
+      ['Anticipo → casa', COL.anticipo], ['Capitale → casa', COL.capitale],
+      ['Interessi (persi)', COL.interessi], ['Costi proprietà (persi)', COL.costi],
+      ['Costi iniziali (persi)', COL.oneoff], ['Affitto (perso)', COL.affitto],
+    ].map(([name, c]) => `<span><span class="dot" style="background:${c}"></span>${name}</span>`).join('');
+
+    setText('exp_down', fmtEUR0.format(down));
+    setText('exp_prin', fmtEUR0.format(prinPaid));
+    setText('exp_int', fmtEUR0.format(intPaid));
+    setText('exp_own', fmtEUR0.format(ownTotal));
+    setText('exp_oneoff', fmtEUR0.format(oneoff));
+    setText('exp_buytot', fmtEUR0.format(buyOut));
+    setText('exp_rent', fmtEUR0.format(rentPaid));
+    setText('exp_renttot', fmtEUR0.format(rentPaid));
   }
 
   // --- Wiring --------------------------------------------------------------
