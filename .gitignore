@@ -1,0 +1,8 @@
+# Local Playwright MCP artifacts (snapshots, console logs)
+.playwright-mcp/
+
+# Netlify CLI state (site id), if you ever use the CLI
+.netlify/
+
+# macOS
+.DS_Store

@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Calcolatore Mutuo (ammortamento alla francese)</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --err: #c0392b;
+    --border: #8886;
+    --border-soft: #8884;
+    --divider: #8883;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --err: #ff7a6b; }
+  }
+  :root[data-theme="light"] { color-scheme: light; --err: #c0392b; }
+  :root[data-theme="dark"]  { color-scheme: dark;  --err: #ff7a6b; }
+
+  body { font-family: system-ui, -apple-system, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; line-height: 1.4; }
+  .topbar { display: flex; justify-content: flex-end; margin-bottom: 0.25rem; }
+  .topbar select { font-size: 0.8rem; padding: 0.2rem 0.4rem; border-radius: 6px; border: 1px solid var(--border); background: transparent; color: inherit; }
+  h1 { font-size: 1.4rem; margin-bottom: 0.25rem; }
+  p.sub { margin-top: 0; opacity: 0.7; font-size: 0.9rem; }
+  fieldset { border: 1px solid var(--border-soft); border-radius: 8px; padding: 1rem 1.25rem; margin-bottom: 1rem; }
+  legend { padding: 0 0.5rem; font-weight: 600; }
+  .row { display: grid; grid-template-columns: 220px 1fr 1.25rem; gap: 0.5rem; align-items: center; margin: 0.4rem 0; }
+  label { font-size: 0.95rem; }
+  input[type=number] { width: 100%; padding: 0.4rem 0.5rem; font-size: 1rem; border: 1px solid var(--border); border-radius: 6px; background: transparent; color: inherit; }
+  input:disabled { opacity: 0.55; }
+  input.derived { font-weight: 600; }
+  .compute-pick { font-size: 0.85rem; opacity: 0.85; margin-bottom: 0.5rem; }
+  .out { display: grid; grid-template-columns: 1fr auto; gap: 0.35rem 1.5rem; align-items: baseline; }
+  .out .k { opacity: 0.75; font-size: 0.9rem; }
+  .out .v { font-size: 1.05rem; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+  .out .group { grid-column: 1 / -1; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.55; margin-top: 0.8rem; padding-bottom: 0.15rem; border-bottom: 1px solid var(--divider); }
+  .out .group:first-child { margin-top: 0; }
+  .out .v.big { font-size: 1.25rem; }
+  .err { color: var(--err); min-height: 1.4em; font-size: 0.9rem; margin-top: 0.5rem; }
+  small.hint { opacity: 0.6; font-size: 0.8rem; }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <label>Tema
+      <select id="theme" aria-label="Tema">
+        <option value="auto">Auto (sistema)</option>
+        <option value="light">Chiaro</option>
+        <option value="dark">Scuro</option>
+      </select>
+    </label>
+  </div>
+  <h1>Calcolatore mutuo</h1>
+  <p class="sub">Ammortamento alla francese, tasso fisso. Scegli quale campo calcolare automaticamente fra costo, LTV e finanziato.</p>
+
+  <fieldset>
+    <legend>Immobile e finanziamento</legend>
+    <div class="compute-pick">
+      Campo calcolato:
+      <label><input type="radio" name="derive" value="loan" checked> finanziato</label>
+      <label><input type="radio" name="derive" value="ltv"> LTV</label>
+      <label><input type="radio" name="derive" value="cost"> costo immobile</label>
+    </div>
+
+    <div class="row">
+      <label for="cost">Costo immobile (€)</label>
+      <input id="cost" type="number" min="0" step="1000" value="300000">
+      <span></span>
+    </div>
+    <div class="row">
+      <label for="ltv">LTV (%)</label>
+      <input id="ltv" type="number" min="0" max="100" step="1" value="80">
+      <span>%</span>
+    </div>
+    <div class="row">
+      <label for="loan">Importo finanziato (€)</label>
+      <input id="loan" type="number" min="0" step="1000" value="240000">
+      <span></span>
+    </div>
+    <div id="err" class="err"></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Condizioni del mutuo</legend>
+    <div class="row">
+      <label for="rate">Tasso annuo fisso (%)</label>
+      <input id="rate" type="number" min="0" step="0.01" value="3.20">
+      <span>%</span>
+    </div>
+    <div class="row">
+      <label for="years">Durata (anni)</label>
+      <input id="years" type="number" min="1" max="50" step="1" value="25">
+      <span>aa</span>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Risultato</legend>
+    <div class="out">
+      <div class="group">Esborso iniziale</div>
+      <div class="k">Anticipo versato (costo − finanziato)</div><div class="v" id="r_down">—</div>
+      <div class="k">Anticipo sul costo immobile</div><div class="v" id="r_down_pct">—</div>
+
+      <div class="group">Piano di rimborso</div>
+      <div class="k">Rata mensile</div><div class="v big" id="r_payment">—</div>
+      <div class="k">Numero rate</div><div class="v" id="r_n">—</div>
+      <div class="k">Capitale finanziato</div><div class="v" id="r_loan">—</div>
+
+      <div class="group">Costo del finanziamento</div>
+      <div class="k">Interessi totali</div><div class="v" id="r_interest">—</div>
+      <div class="k">Interessi medi annui</div><div class="v" id="r_interest_year">—</div>
+      <div class="k">Interessi / capitale finanziato</div><div class="v" id="r_taeg">—</div>
+      <div class="k">Montante (capitale + interessi)</div><div class="v" id="r_total">—</div>
+
+      <div class="group">Totale fuori tasca</div>
+      <div class="k">Anticipo + montante</div><div class="v big" id="r_grand">—</div>
+    </div>
+    <small class="hint">Formula: M = P·r / (1 − (1+r)<sup>−n</sup>), con r tasso mensile = tasso annuo / 12 e n = anni · 12. Niente spese, imposte o assicurazioni.</small>
+  </fieldset>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const cost = $('cost'), ltv = $('ltv'), loan = $('loan');
+  const rate = $('rate'), years = $('years');
+  const err = $('err');
+  const fmtEUR = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 2 });
+  const fmtPct = new Intl.NumberFormat('it-IT', { style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const fmtInt = new Intl.NumberFormat('it-IT');
+
+  const fields = { cost, ltv, loan };
+  const labelMap = { cost: 'costo immobile', ltv: 'LTV', loan: 'finanziato' };
+
+  function getDerived() {
+    return document.querySelector('input[name=derive]:checked').value;
+  }
+
+  function applyDerivedUI() {
+    const d = getDerived();
+    for (const [k, el] of Object.entries(fields)) {
+      const isDerived = (k === d);
+      el.disabled = isDerived;
+      el.classList.toggle('derived', isDerived);
+    }
+  }
+
+  function recompute() {
+    err.textContent = '';
+    const d = getDerived();
+    const c = parseFloat(cost.value);
+    const l = parseFloat(ltv.value);
+    const p = parseFloat(loan.value);
+
+    if (d === 'loan') {
+      if (!(c > 0) || !(l >= 0)) { err.textContent = 'Inserisci costo > 0 e LTV ≥ 0.'; return clearOutputs(); }
+      if (l > 100) { err.textContent = 'LTV non può superare 100%.'; return clearOutputs(); }
+      loan.value = (c * l / 100).toFixed(2);
+    } else if (d === 'ltv') {
+      if (!(c > 0) || !(p >= 0)) { err.textContent = 'Inserisci costo > 0 e finanziato ≥ 0.'; return clearOutputs(); }
+      const newLtv = p / c * 100;
+      if (newLtv > 100) { err.textContent = 'Finanziato supera il costo immobile (LTV > 100%).'; return clearOutputs(); }
+      ltv.value = newLtv.toFixed(2);
+    } else if (d === 'cost') {
+      if (!(p > 0) || !(l > 0)) { err.textContent = 'Inserisci finanziato > 0 e LTV > 0.'; return clearOutputs(); }
+      if (l > 100) { err.textContent = 'LTV non può superare 100%.'; return clearOutputs(); }
+      cost.value = (p / (l / 100)).toFixed(2);
+    }
+
+    const P = parseFloat(loan.value);
+    const annualRate = parseFloat(rate.value);
+    const n = Math.round(parseFloat(years.value) * 12);
+
+    if (!(P >= 0) || !(annualRate >= 0) || !(n > 0)) {
+      err.textContent = err.textContent || 'Controlla tasso e durata.';
+      return clearOutputs();
+    }
+    if (P === 0) { return showOutputs(0, n, 0, 0, 0); }
+
+    const r = annualRate / 100 / 12;
+    let M;
+    if (r === 0) {
+      M = P / n;
+    } else {
+      M = P * r / (1 - Math.pow(1 + r, -n));
+    }
+    const total = M * n;
+    const interest = total - P;
+    const interestPctOfPrincipal = P > 0 ? interest / P : 0;
+    showOutputs(M, n, total, interest, interestPctOfPrincipal);
+  }
+
+  function clearOutputs() {
+    for (const id of ['r_down','r_down_pct','r_payment','r_n','r_loan','r_interest','r_interest_year','r_taeg','r_total','r_grand']) $(id).textContent = '—';
+  }
+
+  function showOutputs(M, n, total, interest, ratio) {
+    const yearsN = n / 12;
+    const c = parseFloat(cost.value);
+    const P = parseFloat(loan.value);
+    const down = (isFinite(c) && isFinite(P)) ? Math.max(0, c - P) : NaN;
+    const downPct = (isFinite(down) && c > 0) ? down / c : NaN;
+
+    $('r_down').textContent = isFinite(down) ? fmtEUR.format(down) : '—';
+    $('r_down_pct').textContent = isFinite(downPct) ? fmtPct.format(downPct) : '—';
+    $('r_payment').textContent = fmtEUR.format(M);
+    $('r_n').textContent = fmtInt.format(n);
+    $('r_loan').textContent = isFinite(P) ? fmtEUR.format(P) : '—';
+    $('r_interest').textContent = fmtEUR.format(interest);
+    $('r_interest_year').textContent = yearsN > 0 ? fmtEUR.format(interest / yearsN) : '—';
+    $('r_taeg').textContent = fmtPct.format(ratio);
+    $('r_total').textContent = fmtEUR.format(total);
+    $('r_grand').textContent = isFinite(down) ? fmtEUR.format(down + total) : '—';
+  }
+
+  for (const el of [cost, ltv, loan, rate, years]) {
+    el.addEventListener('input', recompute);
+  }
+  for (const r of document.querySelectorAll('input[name=derive]')) {
+    r.addEventListener('change', () => { applyDerivedUI(); recompute(); });
+  }
+
+  const themeSel = $('theme');
+  const applyTheme = (v) => {
+    if (v === 'auto') document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.setAttribute('data-theme', v);
+  };
+  const savedTheme = localStorage.getItem('pagomutuo.theme') || 'auto';
+  themeSel.value = savedTheme;
+  applyTheme(savedTheme);
+  themeSel.addEventListener('change', () => {
+    localStorage.setItem('pagomutuo.theme', themeSel.value);
+    applyTheme(themeSel.value);
+  });
+
+  applyDerivedUI();
+  recompute();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+# Static site, no build step. Netlify serves the repo root as-is.
+# robots.txt and _headers (X-Robots-Tag) keep the site out of search engines.
+[build]
+  publish = "."
+  command = ""
