@@ -207,6 +207,19 @@
   .legend .dot.buy { background: var(--accent); }
   .legend .dot.rent { background: var(--muted); }
 
+  .segmented-4 { grid-template-columns: repeat(4, 1fr); }
+  .chart-title { font-size: 0.85rem; font-weight: 700; margin: 1.4rem 0 0.6rem; }
+  .chart-title.first { margin-top: 0.5rem; }
+  .chart-wrap { position: relative; touch-action: pan-y; }
+  .chart-tip {
+    position: absolute; top: 4px; left: 0; pointer-events: none; z-index: 2;
+    background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+    padding: 0.4rem 0.6rem; font-size: 0.72rem; line-height: 1.5; white-space: nowrap; box-shadow: var(--shadow);
+  }
+  .chart-tip[hidden] { display: none; }
+  .chart-guide { position: absolute; top: 4px; bottom: 20px; width: 1px; background: var(--accent); opacity: 0.55; pointer-events: none; }
+  .chart-guide[hidden] { display: none; }
+
   .amort-wrap { margin-top: 1rem; max-height: 300px; overflow: auto; border: 1px solid var(--divider); border-radius: var(--radius-field); }
   table.amort { width: 100%; border-collapse: collapse; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
   table.amort th, table.amort td { padding: 0.45rem 0.65rem; text-align: right; border-bottom: 1px solid var(--divider); white-space: nowrap; }
@@ -339,14 +352,32 @@
 
   <div class="card">
     <h2 class="card-title">Andamento del debito</h2>
-    <div id="debt_chart"></div>
+
+    <div class="compute-pick">
+      <span class="pick-label">Granularità</span>
+      <div class="segmented segmented-4">
+        <label><input type="radio" name="gran" value="1"> Mese</label>
+        <label><input type="radio" name="gran" value="3"> Trim.</label>
+        <label><input type="radio" name="gran" value="6"> Sem.</label>
+        <label><input type="radio" name="gran" value="12" checked> Anno</label>
+      </div>
+    </div>
+
+    <h4 class="chart-title first">Composizione della rata</h4>
+    <div class="chart-wrap" id="split_wrap">
+      <div id="split_chart"></div>
+      <div class="chart-guide" id="split_guide" hidden></div>
+      <div class="chart-tip" id="split_tip" hidden></div>
+    </div>
+    <div class="legend"><span><span class="dot" style="background:var(--accent)"></span>Quota capitale</span><span><span class="dot" style="background:#e08a4f"></span>Quota interessi</span></div>
+
     <div class="amort-wrap">
       <table class="amort">
-        <thead><tr><th>Anno</th><th>Interessi</th><th>Capitale</th><th>Debito residuo</th></tr></thead>
+        <thead><tr><th id="amort_period_head">Anno</th><th>Interessi</th><th>Capitale</th><th>Debito residuo</th></tr></thead>
         <tbody id="amort_body"></tbody>
       </table>
     </div>
-    <small class="note">Quota interessi e capitale per ciascun anno e debito residuo a fine anno. Nell'ammortamento alla francese gli interessi pesano di più all'inizio.</small>
+    <small class="note">Quota interessi e capitale per periodo e debito residuo a fine periodo. Nell'ammortamento alla francese gli interessi pesano di più all'inizio. Tocca o passa il cursore sul grafico per i valori del periodo.</small>
   </div>
 
   <div class="card">
@@ -513,17 +544,36 @@
     return rows;
   }
 
-  function byYear(rows) {
-    const ys = [];
-    rows.forEach((row, i) => {
-      const y = Math.floor(i / 12);
-      if (!ys[y]) ys[y] = { year: y + 1, interest: 0, principal: 0, end: 0 };
-      ys[y].interest += row.interest;
-      ys[y].principal += row.principal;
-      ys[y].end = row.balance;
-    });
-    return ys;
+  // Aggregate the monthly schedule into periods of `size` months.
+  function aggregate(rows, size) {
+    const out = [];
+    for (let i = 0; i < rows.length; i += size) {
+      const chunk = rows.slice(i, i + size);
+      out.push({
+        i: out.length + 1,
+        interest: chunk.reduce((s, r) => s + r.interest, 0),
+        principal: chunk.reduce((s, r) => s + r.principal, 0),
+        endBalance: chunk[chunk.length - 1].balance,
+      });
+    }
+    return out;
   }
+
+  function unitInfo(size) {
+    return ({
+      1: { name: 'Mese', axis: 'mesi' },
+      3: { name: 'Trimestre', axis: 'trim.' },
+      6: { name: 'Semestre', axis: 'sem.' },
+      12: { name: 'Anno', axis: 'anni' },
+    })[size] || { name: 'Periodo', axis: '' };
+  }
+
+  const currentSize = () => {
+    const el = document.querySelector('input[name=gran]:checked');
+    return el ? parseInt(el.value, 10) : 12;
+  };
+
+  let debtState = { periods: [], size: 12 };
 
   function recompute() {
     err.textContent = '';
@@ -579,10 +629,8 @@
     setText('r_total', fmtEUR.format(total));
     setText('r_grand', fmtEUR.format(down + total));
 
-    const yrs = byYear(rows);
     updateAffordability(M);
-    renderDebtChart(P, yrs);
-    renderAmortTable(yrs);
+    renderDebtSection();
     syncRbPlaceholders();
     computeRentVsBuy();
   }
@@ -592,8 +640,7 @@
       .forEach(id => setText(id, '—'));
     lastM = null;
     updateAffordability(NaN);
-    $('debt_chart').innerHTML = '';
-    $('amort_body').innerHTML = '';
+    renderDebtSection();
     clearRentVsBuy();
   }
 
@@ -630,7 +677,7 @@
       svg += `<text x="${pad.l - 4}" y="${(y + 3).toFixed(1)}" text-anchor="end" font-size="9" fill="var(--muted)">${axisFmt(t)}</text>`;
     });
     svg += `<text x="${X(minX).toFixed(1)}" y="${H - 5}" text-anchor="start" font-size="9" fill="var(--muted)">${minX}</text>`;
-    svg += `<text x="${X(maxX).toFixed(1)}" y="${H - 5}" text-anchor="end" font-size="9" fill="var(--muted)">${maxX} aa</text>`;
+    svg += `<text x="${X(maxX).toFixed(1)}" y="${H - 5}" text-anchor="end" font-size="9" fill="var(--muted)">${maxX} ${opts.xUnit || 'aa'}</text>`;
 
     if (opts.breakevenYear != null) {
       const x = X(opts.breakevenYear);
@@ -677,16 +724,93 @@
     return `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="esborsi">${svg}</svg>`;
   }
 
-  function renderDebtChart(P, ys) {
-    if (!ys.length) { $('debt_chart').innerHTML = ''; return; }
-    const data = [{ x: 0, y: P }].concat(ys.map(y => ({ x: y.year, y: y.end })));
-    $('debt_chart').innerHTML = lineChart([{ data, color: 'var(--accent)', fill: true }]);
+  function niceXTicks(n) {
+    if (n <= 1) return [1];
+    const step = Math.max(1, Math.round(n / 4));
+    const t = [];
+    for (let i = 1; i <= n; i += step) t.push(i);
+    if (t[t.length - 1] !== n) t.push(n);
+    return t;
   }
 
-  function renderAmortTable(ys) {
-    $('amort_body').innerHTML = ys.map(y =>
-      `<tr><td>${y.year}</td><td>${fmtEUR0.format(y.interest)}</td><td>${fmtEUR0.format(y.principal)}</td><td>${fmtEUR0.format(y.end)}</td></tr>`
+  // Stacked area (as in a bank "piano di ammortamento"):
+  // quota interessi on the bottom, quota capitale on top; the two sum to the payment per period.
+  function stackedArea(periods, opts) {
+    opts = opts || {};
+    const W = 360, H = 190, pad = { l: 40, r: 10, t: 12, b: 26 };
+    const n = periods.length;
+    const maxY = Math.max(1, ...periods.map(p => p.interest + p.principal));
+    const plotW = W - pad.l - pad.r;
+    const X = i => pad.l + (n <= 1 ? 0 : (i - 1) / (n - 1)) * plotW;
+    const Y = v => H - pad.b - (v / maxY) * (H - pad.t - pad.b);
+    const CAP = 'var(--accent)', INT = '#e08a4f';
+    let svg = '';
+    [0, maxY / 2, maxY].forEach(t => {
+      const y = Y(t);
+      svg += `<line x1="${pad.l}" y1="${y.toFixed(1)}" x2="${W - pad.r}" y2="${y.toFixed(1)}" stroke="var(--divider)"/>`;
+      svg += `<text x="${pad.l - 4}" y="${(y + 3).toFixed(1)}" text-anchor="end" font-size="9" fill="var(--muted)">${axisFmt(t)}</text>`;
+    });
+    niceXTicks(n).forEach(i => {
+      const anchor = i === n ? 'end' : i === 1 ? 'start' : 'middle';
+      const label = i === n ? `${i} ${opts.xUnit || ''}` : `${i}`;
+      svg += `<text x="${X(i).toFixed(1)}" y="${H - 12}" text-anchor="${anchor}" font-size="9" fill="var(--muted)">${label}</text>`;
+    });
+    const intTop = periods.map(p => `${X(p.i).toFixed(1)},${Y(p.interest).toFixed(1)}`);
+    const totTop = periods.map(p => `${X(p.i).toFixed(1)},${Y(p.interest + p.principal).toFixed(1)}`);
+    const x0 = X(periods[0].i).toFixed(1), xN = X(periods[n - 1].i).toFixed(1), y0 = Y(0).toFixed(1);
+    svg += `<polygon points="${x0},${y0} ${intTop.join(' ')} ${xN},${y0}" fill="${INT}" opacity="0.9"/>`;
+    svg += `<polygon points="${totTop.join(' ')} ${intTop.slice().reverse().join(' ')}" fill="${CAP}" opacity="0.9"/>`;
+    svg += `<polyline points="${intTop.join(' ')}" fill="none" stroke="var(--card)" stroke-width="0.8" opacity="0.5"/>`;
+    return `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="composizione della rata">${svg}</svg>`;
+  }
+
+  function renderDebtSection() {
+    if (!lastM || !lastM.rows.length) {
+      debtState = { periods: [], size: currentSize() };
+      $('split_chart').innerHTML = '';
+      $('amort_body').innerHTML = '';
+      $('split_tip').hidden = true;
+      $('split_guide').hidden = true;
+      return;
+    }
+    const size = currentSize();
+    const u = unitInfo(size);
+    const periods = aggregate(lastM.rows, size);
+    debtState = { periods, size };
+
+    $('split_chart').innerHTML = stackedArea(periods, { xUnit: u.axis });
+
+    $('amort_period_head').textContent = u.name;
+    $('amort_body').innerHTML = periods.map(p =>
+      `<tr><td>${p.i}</td><td>${fmtEUR0.format(p.interest)}</td><td>${fmtEUR0.format(p.principal)}</td><td>${fmtEUR0.format(p.endBalance)}</td></tr>`
     ).join('');
+  }
+
+  // Tap / hover inspection on the capitale-vs-interessi chart.
+  function initSplitTooltip() {
+    const wrap = $('split_wrap'), tip = $('split_tip'), guide = $('split_guide');
+    const hide = () => { tip.hidden = true; guide.hidden = true; };
+    const onMove = (ev) => {
+      const svg = $('split_chart').querySelector('svg');
+      const n = debtState.periods.length;
+      if (!svg || !n || ev.clientX == null) { hide(); return; }
+      const rect = svg.getBoundingClientRect();
+      const wrect = wrap.getBoundingClientRect();
+      const plotFrac = ((ev.clientX - rect.left) / rect.width * 360 - 40) / (360 - 40 - 10);
+      const idx = Math.round(Math.max(0, Math.min(1, plotFrac)) * (n - 1));
+      const p = debtState.periods[idx];
+      const u = unitInfo(debtState.size);
+      tip.hidden = false; guide.hidden = false;
+      tip.innerHTML = `<strong>${u.name} ${p.i}</strong><br>Quota capitale ${fmtEUR0.format(p.principal)}<br>Quota interessi ${fmtEUR0.format(p.interest)}<br>Debito residuo ${fmtEUR0.format(p.endBalance)}`;
+      const sx = 40 + (idx / Math.max(1, n - 1)) * (360 - 40 - 10);
+      const px = (rect.left - wrect.left) + (sx / 360) * rect.width;
+      guide.style.left = px.toFixed(1) + 'px';
+      const tl = Math.max(2, Math.min(wrect.width - tip.offsetWidth - 2, px - tip.offsetWidth / 2));
+      tip.style.left = tl.toFixed(1) + 'px';
+    };
+    wrap.addEventListener('pointermove', onMove);
+    wrap.addEventListener('pointerdown', onMove);
+    wrap.addEventListener('pointerleave', hide);
   }
 
   // --- Rent vs buy ---------------------------------------------------------
@@ -843,6 +967,10 @@
   for (const radio of document.querySelectorAll('input[name=derive]')) {
     radio.addEventListener('change', () => { applyDerivedUI(); recompute(); });
   }
+  for (const g of document.querySelectorAll('input[name=gran]')) {
+    g.addEventListener('change', renderDebtSection);
+  }
+  initSplitTooltip();
 
   const themeSel = $('theme');
   const applyTheme = v => {
