@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b1220" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%233a7d5e'/><polygon points='50,20 86,52 76,52 76,80 24,80 24,52 14,52' fill='white'/><rect x='44' y='60' width='12' height='20' fill='%233a7d5e'/></svg>">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <title>Calcolatore Mutuo (ammortamento alla francese)</title>
 <style>
   :root {
@@ -103,7 +108,13 @@
     border: 1px solid var(--border); background: var(--card); color: inherit; cursor: pointer;
   }
 
-  header { text-align: center; margin-bottom: 1.75rem; }
+  header { text-align: center; margin-bottom: 1rem; }
+  .actions { display: flex; gap: 0.5rem; justify-content: center; margin-bottom: 1.5rem; }
+  .actions button {
+    font-size: 0.78rem; padding: 0.4rem 0.8rem; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--card); color: var(--muted); cursor: pointer;
+  }
+  .actions button:active { transform: scale(0.97); }
   h1 { font-size: clamp(1.7rem, 5vw, 2.1rem); font-weight: 800; letter-spacing: -0.02em; margin: 0 0 0.5rem; }
   p.sub { max-width: 32rem; margin: 0 auto; color: var(--muted); font-size: 0.95rem; }
 
@@ -226,6 +237,10 @@
   table.amort th:first-child, table.amort td:first-child { text-align: left; }
   table.amort thead th { position: sticky; top: 0; background: var(--card); color: var(--muted); font-weight: 600; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.03em; }
   table.amort tbody tr:last-child td { border-bottom: 0; }
+  table.amort tfoot td {
+    font-weight: 700; border-top: 2px solid var(--divider); border-bottom: 0;
+    position: sticky; bottom: 0; background: var(--card);
+  }
 
   /* Rent vs buy */
   .rb-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin: 1.1rem 0; }
@@ -264,6 +279,11 @@
     <h1>Calcolatore mutuo</h1>
     <p class="sub">Ammortamento alla francese, tasso fisso. Scegli quale campo calcolare automaticamente fra costo, LTV e finanziato.</p>
   </header>
+
+  <div class="actions">
+    <button id="share" type="button">Copia link simulazione</button>
+    <button id="reset" type="button">Reimposta valori</button>
+  </div>
 
   <div class="card">
     <h2 class="card-title">Immobile e finanziamento</h2>
@@ -347,7 +367,7 @@
       Questo calcolo non include imposte, notaio, agenzia e assicurazioni (quindi il TAE qui è al netto dei costi). Per la stima completa dei costi accessori e del TAEG usa
       <a class="ext-link" href="https://casaninja.it/calcolatore" target="_blank" rel="noopener noreferrer">CasaNinja →</a>
     </div>
-    <small class="hint">Formula: M = P·r / (1 − (1+r)<sup>−n</sup>), con r tasso mensile = tasso annuo / 12 e n = anni · 12.</small>
+    <small class="hint">Formula: M = P·r / (1 − (1+r)<sup>−n</sup>), con r tasso mensile = tasso annuo / 12 e n = anni · 12. Il TAE supera leggermente il TAN per effetto della capitalizzazione mensile degli interessi: (1 + TAN/12)<sup>12</sup> − 1.</small>
   </div>
 
   <div class="card">
@@ -375,9 +395,41 @@
       <table class="amort">
         <thead><tr><th id="amort_period_head">Anno</th><th>Interessi</th><th>Capitale</th><th>Debito residuo</th></tr></thead>
         <tbody id="amort_body"></tbody>
+        <tfoot id="amort_foot"></tfoot>
       </table>
     </div>
     <small class="note">Quota interessi e capitale per periodo e debito residuo a fine periodo. Nell'ammortamento alla francese gli interessi pesano di più all'inizio. Tocca o passa il cursore sul grafico per i valori del periodo.</small>
+  </div>
+
+  <div class="card">
+    <h2 class="card-title">Estinzione anticipata parziale</h2>
+    <p class="note">Versamenti extra abbattono il capitale residuo: a parità di rata il mutuo finisce prima e paghi meno interessi. Per l'abitazione principale non ci sono penali (legge Bersani).</p>
+    <div class="grid2">
+      <div class="field">
+        <label for="ep_monthly">Extra mensile costante (€)</label>
+        <input id="ep_monthly" type="number" min="0" step="10" placeholder="0">
+        <span class="fh">In più su ogni rata, fin dall'inizio.</span>
+      </div>
+      <div class="field">
+        <label for="ep_oneoff">Versamento una tantum (€)</label>
+        <input id="ep_oneoff" type="number" min="0" step="500" placeholder="0">
+        <span class="fh">Un singolo rimborso parziale.</span>
+      </div>
+      <div class="field">
+        <label for="ep_year">Una tantum dopo (anni)</label>
+        <input id="ep_year" type="number" min="0" max="50" step="1" value="5">
+        <span class="fh">Quando fai il versamento una tantum.</span>
+      </div>
+    </div>
+    <div class="out">
+      <div class="k">Nuova durata</div><div class="v" id="ep_dur">—</div>
+      <div class="k">Mutuo più corto di</div><div class="v" id="ep_saved_time">—</div>
+      <div class="k">Interessi totali con extra</div><div class="v" id="ep_int">—</div>
+      <div class="k">Interessi risparmiati</div><div class="v big" id="ep_saved_int">—</div>
+    </div>
+    <div id="ep_chart" style="margin-top:1rem"></div>
+    <div class="legend"><span><span class="dot rent"></span>Piano originale</span><span><span class="dot buy"></span>Con versamenti extra</span></div>
+    <small class="note">Debito residuo negli anni, a rata invariata. Il risparmio cresce quanto prima arriva il versamento, perché abbatte capitale su cui matureranno interessi.</small>
   </div>
 
   <div class="card">
@@ -487,11 +539,10 @@
       <div class="k">Totale uscite</div><div class="v big" id="exp_buytot">—</div>
 
       <div class="group">Affittando</div>
-      <div class="k">Affitto totale (perso)</div><div class="v" id="exp_rent">—</div>
-      <div class="k">Totale uscite</div><div class="v big" id="exp_renttot">—</div>
+      <div class="k">Affitto totale (perso) = totale uscite</div><div class="v big" id="exp_rent">—</div>
     </div>
 
-    <small class="note">Patrimonio "sulla carta": non sottrae i costi di vendita dell'immobile a fine orizzonte. Il rendimento degli investimenti è l'ipotesi più sensibile. Per i costi iniziali d'acquisto: <a class="ext-link" href="https://casaninja.it/calcolatore" target="_blank" rel="noopener noreferrer">stima con CasaNinja →</a></small>
+    <small class="note">Il punto di pareggio arriva spesso molto presto perché l'anticipo conta come patrimonio (valore nella casa) fin dal giorno dell'acquisto: non significa che comprare "si ripaghi" in quell'anno. Patrimonio "sulla carta": non sottrae i costi di vendita dell'immobile a fine orizzonte. Il rendimento degli investimenti è l'ipotesi più sensibile. Per i costi iniziali d'acquisto: <a class="ext-link" href="https://casaninja.it/calcolatore" target="_blank" rel="noopener noreferrer">stima con CasaNinja →</a></small>
   </div>
 
 <script>
@@ -507,6 +558,16 @@
   const fmtInt = new Intl.NumberFormat('it-IT');
   const axisFmt = v => Math.abs(v) >= 1000 ? Math.round(v / 1000) + 'k' : String(Math.round(v));
   const numOr = (s, d) => { const x = parseFloat(s); return (s !== '' && isFinite(x)) ? x : d; };
+
+  // Shared SVG geometry: the tooltip hit-testing must match the chart padding.
+  const CH = { W: 360, L: 40, R: 10 };
+
+  // localStorage can throw (private browsing, storage disabled): never let it kill the app.
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (_) {} },
+    del(k) { try { localStorage.removeItem(k); } catch (_) {} },
+  };
 
   const fields = { cost, ltv, loan };
   const rb = {
@@ -583,7 +644,7 @@
     if (d === 'loan') {
       if (!(c > 0) || !(l >= 0)) { err.textContent = 'Inserisci costo > 0 e LTV ≥ 0.'; return clearAll(); }
       if (l > 100) { err.textContent = 'LTV non può superare 100%.'; return clearAll(); }
-      loan.value = (c * l / 100).toFixed(2);
+      loan.value = String(Math.round(c * l / 100));
     } else if (d === 'ltv') {
       if (!(c > 0) || !(p >= 0)) { err.textContent = 'Inserisci costo > 0 e finanziato ≥ 0.'; return clearAll(); }
       const newLtv = p / c * 100;
@@ -592,7 +653,7 @@
     } else if (d === 'cost') {
       if (!(p > 0) || !(l > 0)) { err.textContent = 'Inserisci finanziato > 0 e LTV > 0.'; return clearAll(); }
       if (l > 100) { err.textContent = 'LTV non può superare 100%.'; return clearAll(); }
-      cost.value = (p / (l / 100)).toFixed(2);
+      cost.value = String(Math.round(p / (l / 100)));
     }
 
     const C = parseFloat(cost.value);
@@ -633,6 +694,7 @@
     renderDebtSection();
     syncRbPlaceholders();
     computeRentVsBuy();
+    computeExtra();
   }
 
   function clearAll() {
@@ -642,6 +704,7 @@
     updateAffordability(NaN);
     renderDebtSection();
     clearRentVsBuy();
+    clearExtra();
   }
 
   // --- Affordability -------------------------------------------------------
@@ -737,7 +800,7 @@
   // quota interessi on the bottom, quota capitale on top; the two sum to the payment per period.
   function stackedArea(periods, opts) {
     opts = opts || {};
-    const W = 360, H = 190, pad = { l: 40, r: 10, t: 12, b: 26 };
+    const W = CH.W, H = 190, pad = { l: CH.L, r: CH.R, t: 12, b: 26 };
     const n = periods.length;
     const maxY = Math.max(1, ...periods.map(p => p.interest + p.principal));
     const plotW = W - pad.l - pad.r;
@@ -769,6 +832,7 @@
       debtState = { periods: [], size: currentSize() };
       $('split_chart').innerHTML = '';
       $('amort_body').innerHTML = '';
+      $('amort_foot').innerHTML = '';
       $('split_tip').hidden = true;
       $('split_guide').hidden = true;
       return;
@@ -784,6 +848,10 @@
     $('amort_body').innerHTML = periods.map(p =>
       `<tr><td>${p.i}</td><td>${fmtEUR0.format(p.interest)}</td><td>${fmtEUR0.format(p.principal)}</td><td>${fmtEUR0.format(p.endBalance)}</td></tr>`
     ).join('');
+    const totI = periods.reduce((s, p) => s + p.interest, 0);
+    const totC = periods.reduce((s, p) => s + p.principal, 0);
+    $('amort_foot').innerHTML =
+      `<tr><td>Totale</td><td>${fmtEUR0.format(totI)}</td><td>${fmtEUR0.format(totC)}</td><td></td></tr>`;
   }
 
   // Tap / hover inspection on the capitale-vs-interessi chart.
@@ -796,14 +864,14 @@
       if (!svg || !n || ev.clientX == null) { hide(); return; }
       const rect = svg.getBoundingClientRect();
       const wrect = wrap.getBoundingClientRect();
-      const plotFrac = ((ev.clientX - rect.left) / rect.width * 360 - 40) / (360 - 40 - 10);
+      const plotFrac = ((ev.clientX - rect.left) / rect.width * CH.W - CH.L) / (CH.W - CH.L - CH.R);
       const idx = Math.round(Math.max(0, Math.min(1, plotFrac)) * (n - 1));
       const p = debtState.periods[idx];
       const u = unitInfo(debtState.size);
       tip.hidden = false; guide.hidden = false;
       tip.innerHTML = `<strong>${u.name} ${p.i}</strong><br>Quota capitale ${fmtEUR0.format(p.principal)}<br>Quota interessi ${fmtEUR0.format(p.interest)}<br>Debito residuo ${fmtEUR0.format(p.endBalance)}`;
-      const sx = 40 + (idx / Math.max(1, n - 1)) * (360 - 40 - 10);
-      const px = (rect.left - wrect.left) + (sx / 360) * rect.width;
+      const sx = CH.L + (idx / Math.max(1, n - 1)) * (CH.W - CH.L - CH.R);
+      const px = (rect.left - wrect.left) + (sx / CH.W) * rect.width;
       guide.style.left = px.toFixed(1) + 'px';
       const tl = Math.max(2, Math.min(wrect.width - tip.offsetWidth - 2, px - tip.offsetWidth / 2));
       tip.style.left = tl.toFixed(1) + 'px';
@@ -824,7 +892,7 @@
 
   function clearRentVsBuy() {
     ['rb_buy','rb_rentnw','rb_diff','rb_be','rb_rata_out','rb_loan_out',
-     'exp_down','exp_prin','exp_int','exp_own','exp_oneoff','exp_buytot','exp_rent','exp_renttot']
+     'exp_down','exp_prin','exp_int','exp_own','exp_oneoff','exp_buytot','exp_rent']
       .forEach(id => setText(id, '—'));
     setText('rb_buy_sub', '');
     setText('rb_rent_sub', '');
@@ -957,11 +1025,63 @@
     setText('exp_oneoff', fmtEUR0.format(oneoff));
     setText('exp_buytot', fmtEUR0.format(buyOut));
     setText('exp_rent', fmtEUR0.format(rentPaid));
-    setText('exp_renttot', fmtEUR0.format(rentPaid));
+  }
+
+  // --- Estinzione anticipata parziale --------------------------------------
+  const ep = { monthly: $('ep_monthly'), oneoff: $('ep_oneoff'), year: $('ep_year') };
+
+  function clearExtra() {
+    ['ep_dur','ep_saved_time','ep_int','ep_saved_int'].forEach(id => setText(id, '—'));
+    $('ep_chart').innerHTML = '';
+  }
+
+  function fmtDuration(months) {
+    const y = Math.floor(months / 12), m = months % 12;
+    const yTxt = y === 1 ? '1 anno' : `${y} anni`;
+    const mTxt = m === 1 ? '1 mese' : `${m} mesi`;
+    if (y === 0) return mTxt;
+    return m === 0 ? yTxt : `${yTxt} e ${mTxt}`;
+  }
+
+  function computeExtra() {
+    if (!lastM || lastM.P <= 0) { clearExtra(); return; }
+    const em = Math.max(0, numOr(ep.monthly.value, 0));
+    const eo = Math.max(0, numOr(ep.oneoff.value, 0));
+    const ey = Math.max(0, Math.round(numOr(ep.year.value, 0)));
+    if (em <= 0 && eo <= 0) { clearExtra(); return; }
+
+    const { P, M, n, r } = lastM;
+    const oneoffMonth = Math.max(1, ey * 12); // ey=0 → together with the first instalment
+
+    let b = P, months = 0, totInt = 0;
+    const curve = [{ x: 0, y: P }];
+    while (b > 0.005 && months < n) {
+      months++;
+      const interest = b * r;
+      totInt += interest;
+      let principal = M - interest + em;
+      if (months === oneoffMonth) principal += eo;
+      if (principal >= b) principal = b;
+      b = Math.max(0, b - principal);
+      if (months % 12 === 0 || b <= 0.005) curve.push({ x: months / 12, y: b });
+    }
+
+    const baseInt = M * n - P;
+    const baseCurve = [{ x: 0, y: P }].concat(aggregate(lastM.rows, 12).map(p => ({ x: p.i, y: p.endBalance })));
+
+    setText('ep_dur', fmtDuration(months));
+    setText('ep_saved_time', fmtDuration(n - months));
+    setText('ep_int', fmtEUR0.format(totInt));
+    setText('ep_saved_int', fmtEUR0.format(Math.max(0, baseInt - totInt)));
+    $('ep_chart').innerHTML = lineChart([
+      { data: baseCurve, color: 'var(--muted)' },
+      { data: curve, color: 'var(--accent)', fill: true },
+    ], { xUnit: 'aa' });
   }
 
   // --- Wiring --------------------------------------------------------------
   for (const el of [cost, ltv, loan, rate, years]) el.addEventListener('input', recompute);
+  for (const el of Object.values(ep)) el.addEventListener('input', computeExtra);
   income.addEventListener('input', () => { if (lastM) updateAffordability(lastM.M); else updateAffordability(NaN); });
   for (const el of Object.values(rb)) el.addEventListener('input', computeRentVsBuy);
   for (const radio of document.querySelectorAll('input[name=derive]')) {
@@ -977,16 +1097,92 @@
     if (v === 'auto') document.documentElement.removeAttribute('data-theme');
     else document.documentElement.setAttribute('data-theme', v);
   };
-  const savedTheme = localStorage.getItem('pagomutuo.theme') || 'auto';
+  const savedTheme = store.get('pagomutuo.theme') || 'auto';
   themeSel.value = savedTheme;
   applyTheme(savedTheme);
   themeSel.addEventListener('change', () => {
-    localStorage.setItem('pagomutuo.theme', themeSel.value);
+    store.set('pagomutuo.theme', themeSel.value);
     applyTheme(themeSel.value);
   });
 
+  // --- State persistence + share link ---------------------------------------
+  const STATE_KEY = 'pagomutuo.state.v1';
+  const persistIds = ['cost','ltv','loan','rate','years','income',
+    'rb_years','rb_invest','rb_cost','rb_down','rb_rate','rb_dur','rb_appr','rb_own','rb_oneoff','rb_rent','rb_infl',
+    'ep_monthly','ep_oneoff','ep_year'];
+
+  function snapshotState() {
+    const s = { f: {}, derive: getDerived(), gran: String(currentSize()) };
+    for (const id of persistIds) s.f[id] = $(id).value;
+    return s;
+  }
+
+  function applyState(s) {
+    if (!s || typeof s !== 'object') return;
+    for (const id of persistIds) {
+      if (s.f && s.f[id] != null && $(id)) $(id).value = s.f[id];
+    }
+    for (const [name, val] of [['derive', s.derive], ['gran', s.gran]]) {
+      if (!val) continue;
+      const radio = document.querySelector(`input[name=${name}][value="${val}"]`);
+      if (radio) radio.checked = true;
+    }
+  }
+
+  const saveState = () => store.set(STATE_KEY, JSON.stringify(snapshotState()));
+  document.addEventListener('input', saveState);
+  document.addEventListener('change', saveState);
+
+  function readHash() {
+    if (location.hash.length < 2) return null;
+    try {
+      const q = new URLSearchParams(location.hash.slice(1));
+      if (!q.has('v')) return null;
+      const s = { f: {}, derive: q.get('derive') || '', gran: q.get('gran') || '' };
+      for (const id of persistIds) if (q.has(id)) s.f[id] = q.get(id);
+      return s;
+    } catch (_) { return null; }
+  }
+
+  function buildShareUrl() {
+    const s = snapshotState();
+    const q = new URLSearchParams({ v: '1', derive: s.derive, gran: s.gran });
+    for (const [k, val] of Object.entries(s.f)) if (val !== '') q.set(k, val);
+    return location.origin + location.pathname + '#' + q.toString();
+  }
+
+  $('share').addEventListener('click', async () => {
+    const url = buildShareUrl();
+    const btn = $('share');
+    const original = 'Copia link simulazione';
+    let copied = false;
+    try { await navigator.clipboard.writeText(url); copied = true; } catch (_) {}
+    if (!copied) {
+      try { history.replaceState(null, '', '#' + url.split('#')[1]); } catch (_) {}
+      btn.textContent = 'Link nella barra indirizzi';
+    } else {
+      btn.textContent = 'Link copiato ✓';
+    }
+    setTimeout(() => { btn.textContent = original; }, 1800);
+  });
+
+  $('reset').addEventListener('click', () => {
+    store.del(STATE_KEY);
+    location.href = location.pathname; // reload without hash → defaults
+  });
+
+  // --- Init ------------------------------------------------------------------
+  const hashState = readHash();
+  if (hashState) applyState(hashState);
+  else { try { applyState(JSON.parse(store.get(STATE_KEY) || 'null')); } catch (_) {} }
   applyDerivedUI();
   recompute();
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    });
+  }
 })();
 </script>
 </body>
