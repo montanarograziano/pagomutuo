@@ -126,6 +126,17 @@
     margin-bottom: 1.25rem;
   }
   .card-title { font-size: 1.05rem; font-weight: 700; margin: 0 0 1.25rem; }
+  details.card > summary {
+    cursor: pointer; list-style: none;
+    display: flex; justify-content: space-between; align-items: center; gap: 0.5rem;
+  }
+  details.card > summary::-webkit-details-marker { display: none; }
+  details.card > summary::after {
+    content: '▸'; color: var(--muted); font-size: 0.95rem;
+    transition: transform 0.15s ease; flex: none;
+  }
+  details.card[open] > summary::after { transform: rotate(90deg); }
+  details.card:not([open]) > summary { margin-bottom: 0; }
 
   .field { margin-bottom: 1.1rem; }
   .field:last-child { margin-bottom: 0; }
@@ -370,8 +381,8 @@
     <small class="hint">Formula: M = P·r / (1 − (1+r)<sup>−n</sup>), con r tasso mensile = tasso annuo / 12 e n = anni · 12. Il TAE supera leggermente il TAN per effetto della capitalizzazione mensile degli interessi: (1 + TAN/12)<sup>12</sup> − 1.</small>
   </div>
 
-  <div class="card">
-    <h2 class="card-title">Andamento del debito</h2>
+  <details class="card" id="sec_debt">
+    <summary class="card-title">Andamento del debito</summary>
 
     <div class="compute-pick">
       <span class="pick-label">Granularità</span>
@@ -399,10 +410,10 @@
       </table>
     </div>
     <small class="note">Quota interessi e capitale per periodo e debito residuo a fine periodo. Nell'ammortamento alla francese gli interessi pesano di più all'inizio. Tocca o passa il cursore sul grafico per i valori del periodo.</small>
-  </div>
+  </details>
 
-  <div class="card">
-    <h2 class="card-title">Estinzione anticipata parziale</h2>
+  <details class="card" id="sec_ep">
+    <summary class="card-title">Estinzione anticipata parziale</summary>
     <p class="note">Versamenti extra abbattono il capitale residuo: a parità di rata il mutuo finisce prima e paghi meno interessi. Per l'abitazione principale non ci sono penali (legge Bersani).</p>
     <div class="grid2">
       <div class="field">
@@ -430,10 +441,10 @@
     <div id="ep_chart" style="margin-top:1rem"></div>
     <div class="legend"><span><span class="dot rent"></span>Piano originale</span><span><span class="dot buy"></span>Con versamenti extra</span></div>
     <small class="note">Debito residuo negli anni, a rata invariata. Il risparmio cresce quanto prima arriva il versamento, perché abbatte capitale su cui matureranno interessi.</small>
-  </div>
+  </details>
 
-  <div class="card">
-    <h2 class="card-title">Affitto vs Acquisto</h2>
+  <details class="card" id="sec_rb">
+    <summary class="card-title">Affitto vs Acquisto</summary>
     <p class="note">Confronta il <strong>patrimonio netto dopo N anni</strong>: chi compra accumula valore nell'immobile (al netto del debito residuo), chi affitta investe la liquidità che non immobilizza (anticipo e differenza di rata). I campi dell'acquisto sono <strong>precompilati dal mutuo qui sopra ma modificabili in autonomia</strong>: il calcolo principale non cambia. È un modello con ipotesi, non una previsione.</p>
 
     <h3 class="rb-sub">Ipotesi comuni</h3>
@@ -543,7 +554,7 @@
     </div>
 
     <small class="note">Il punto di pareggio arriva spesso molto presto perché l'anticipo conta come patrimonio (valore nella casa) fin dal giorno dell'acquisto: non significa che comprare "si ripaghi" in quell'anno. Patrimonio "sulla carta": non sottrae i costi di vendita dell'immobile a fine orizzonte. Il rendimento degli investimenti è l'ipotesi più sensibile. Per i costi iniziali d'acquisto: <a class="ext-link" href="https://casaninja.it/calcolatore" target="_blank" rel="noopener noreferrer">stima con CasaNinja →</a></small>
-  </div>
+  </details>
 
 <script>
 (() => {
@@ -1111,9 +1122,12 @@
     'rb_years','rb_invest','rb_cost','rb_down','rb_rate','rb_dur','rb_appr','rb_own','rb_oneoff','rb_rent','rb_infl',
     'ep_monthly','ep_oneoff','ep_year'];
 
+  const sectionIds = ['sec_debt', 'sec_ep', 'sec_rb'];
+
   function snapshotState() {
-    const s = { f: {}, derive: getDerived(), gran: String(currentSize()) };
+    const s = { f: {}, derive: getDerived(), gran: String(currentSize()), open: {} };
     for (const id of persistIds) s.f[id] = $(id).value;
+    for (const id of sectionIds) s.open[id] = $(id).open;
     return s;
   }
 
@@ -1127,11 +1141,17 @@
       const radio = document.querySelector(`input[name=${name}][value="${val}"]`);
       if (radio) radio.checked = true;
     }
+    if (s.open) {
+      for (const id of sectionIds) {
+        if ($(id) && typeof s.open[id] === 'boolean') $(id).open = s.open[id];
+      }
+    }
   }
 
   const saveState = () => store.set(STATE_KEY, JSON.stringify(snapshotState()));
   document.addEventListener('input', saveState);
   document.addEventListener('change', saveState);
+  for (const id of sectionIds) $(id).addEventListener('toggle', saveState); // toggle does not bubble
 
   function readHash() {
     if (location.hash.length < 2) return null;
