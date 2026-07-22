@@ -320,6 +320,10 @@
       <label for="loan">Importo finanziato (€)</label>
       <input id="loan" type="number" min="0" step="1000" value="240000">
     </div>
+    <div class="field">
+      <label for="down">Anticipo (€) <span class="opt">— costo − finanziato</span></label>
+      <input id="down" type="number" min="0" step="1000" value="60000">
+    </div>
     <div id="err" class="err"></div>
   </div>
 
@@ -534,7 +538,11 @@
 
     <div id="rb_verdict" class="rb-verdict" hidden></div>
 
-    <div id="rb_chart" style="margin-top:1rem"></div>
+    <div class="chart-wrap" id="rb_wrap" style="margin-top:1rem">
+      <div id="rb_chart"></div>
+      <div class="chart-guide" id="rb_guide" hidden></div>
+      <div class="chart-tip" id="rb_tip" hidden></div>
+    </div>
     <div class="legend"><span><span class="dot buy"></span>Comprando</span><span><span class="dot rent"></span>Affittando</span></div>
 
     <h3 class="rb-sub">Dove vanno i soldi (totale nell'orizzonte)</h3>
@@ -559,7 +567,7 @@
 <script>
 (() => {
   const $ = id => document.getElementById(id);
-  const cost = $('cost'), ltv = $('ltv'), loan = $('loan');
+  const cost = $('cost'), ltv = $('ltv'), loan = $('loan'), downEl = $('down');
   const rate = $('rate'), years = $('years'), income = $('income');
   const err = $('err');
 
@@ -599,6 +607,9 @@
       el.disabled = isDerived;
       el.classList.toggle('derived', isDerived);
     }
+    // Anticipo is cost − loan, so it is editable exactly when loan is.
+    downEl.disabled = (d === 'loan');
+    downEl.classList.toggle('derived', d === 'loan');
   }
 
   const payment = (P, r, n) => r === 0 ? P / n : P * r / (1 - Math.pow(1 + r, -n));
@@ -686,6 +697,8 @@
     const tae = r === 0 ? 0 : Math.pow(1 + r, 12) - 1;
     const down = Math.max(0, C - P);
     const downPct = C > 0 ? down / C : 0;
+    // Keep the Anticipo input in sync, but never rewrite it mid-typing.
+    if (document.activeElement !== downEl) downEl.value = String(Math.round(down));
 
     lastM = { C, P, M, n, r, rows, down, annual, years: n / 12 };
 
@@ -736,7 +749,7 @@
   // --- SVG line chart ------------------------------------------------------
   function lineChart(series, opts) {
     opts = opts || {};
-    const W = 360, H = 180, pad = { l: 40, r: 10, t: 10, b: 20 };
+    const W = CH.W, H = 180, pad = { l: CH.L, r: CH.R, t: 10, b: 20 };
     const xs = series.flatMap(s => s.data.map(d => d.x));
     const ys = series.flatMap(s => s.data.map(d => d.y));
     const minX = Math.min(...xs), maxX = Math.max(...xs);
@@ -865,23 +878,22 @@
       `<tr><td>Totale</td><td>${fmtEUR0.format(totI)}</td><td>${fmtEUR0.format(totC)}</td><td></td></tr>`;
   }
 
-  // Tap / hover inspection on the capitale-vs-interessi chart.
-  function initSplitTooltip() {
-    const wrap = $('split_wrap'), tip = $('split_tip'), guide = $('split_guide');
+  // Tap / hover inspection on a chart: `lookup()` returns { n, html(idx) }
+  // for the current data (points evenly spaced across the plot), or null.
+  function initChartTooltip(wrapId, chartId, tipId, guideId, lookup) {
+    const wrap = $(wrapId), tip = $(tipId), guide = $(guideId);
     const hide = () => { tip.hidden = true; guide.hidden = true; };
     const onMove = (ev) => {
-      const svg = $('split_chart').querySelector('svg');
-      const n = debtState.periods.length;
-      if (!svg || !n || ev.clientX == null) { hide(); return; }
+      const svg = $(chartId).querySelector('svg');
+      const info = lookup();
+      if (!svg || !info || ev.clientX == null) { hide(); return; }
       const rect = svg.getBoundingClientRect();
       const wrect = wrap.getBoundingClientRect();
       const plotFrac = ((ev.clientX - rect.left) / rect.width * CH.W - CH.L) / (CH.W - CH.L - CH.R);
-      const idx = Math.round(Math.max(0, Math.min(1, plotFrac)) * (n - 1));
-      const p = debtState.periods[idx];
-      const u = unitInfo(debtState.size);
+      const idx = Math.round(Math.max(0, Math.min(1, plotFrac)) * (info.n - 1));
       tip.hidden = false; guide.hidden = false;
-      tip.innerHTML = `<strong>${u.name} ${p.i}</strong><br>Quota capitale ${fmtEUR0.format(p.principal)}<br>Quota interessi ${fmtEUR0.format(p.interest)}<br>Debito residuo ${fmtEUR0.format(p.endBalance)}`;
-      const sx = CH.L + (idx / Math.max(1, n - 1)) * (CH.W - CH.L - CH.R);
+      tip.innerHTML = info.html(idx);
+      const sx = CH.L + (idx / Math.max(1, info.n - 1)) * (CH.W - CH.L - CH.R);
       const px = (rect.left - wrect.left) + (sx / CH.W) * rect.width;
       guide.style.left = px.toFixed(1) + 'px';
       const tl = Math.max(2, Math.min(wrect.width - tip.offsetWidth - 2, px - tip.offsetWidth / 2));
@@ -892,7 +904,34 @@
     wrap.addEventListener('pointerleave', hide);
   }
 
+  function initSplitTooltip() {
+    initChartTooltip('split_wrap', 'split_chart', 'split_tip', 'split_guide', () => {
+      const n = debtState.periods.length;
+      if (!n) return null;
+      const u = unitInfo(debtState.size);
+      return { n, html: idx => {
+        const p = debtState.periods[idx];
+        return `<strong>${u.name} ${p.i}</strong><br>Quota capitale ${fmtEUR0.format(p.principal)}<br>Quota interessi ${fmtEUR0.format(p.interest)}<br>Debito residuo ${fmtEUR0.format(p.endBalance)}`;
+      } };
+    });
+  }
+
+  function initRbTooltip() {
+    initChartTooltip('rb_wrap', 'rb_chart', 'rb_tip', 'rb_guide', () => {
+      const n = rbState.buy.length;
+      if (!n) return null;
+      return { n, html: idx => {
+        const b = rbState.buy[idx], r = rbState.rent[idx], d = b.y - r.y;
+        const head = b.x === 0 ? 'Inizio' : `Anno ${b.x}`;
+        const be = rbState.beYear != null && b.x === rbState.beYear ? ' · pareggio' : '';
+        return `<strong>${head}${be}</strong><br>Comprando ${fmtEUR0.format(b.y)}<br>Affittando ${fmtEUR0.format(r.y)}<br>Differenza ${d >= 0 ? '+' : '−'} ${fmtEUR0.format(Math.abs(d))}`;
+      } };
+    });
+  }
+
   // --- Rent vs buy ---------------------------------------------------------
+  let rbState = { buy: [], rent: [], beYear: null }; // yearly net-worth points for the tooltip
+
   function syncRbPlaceholders() {
     if (!lastM) return;
     rb.cost.placeholder = String(Math.round(lastM.C));
@@ -909,6 +948,9 @@
     setText('rb_rent_sub', '');
     $('rb_verdict').hidden = true;
     $('rb_chart').innerHTML = '';
+    $('rb_tip').hidden = true;
+    $('rb_guide').hidden = true;
+    rbState = { buy: [], rent: [], beYear: null };
     $('exp_chart').innerHTML = '';
     $('exp_legend').innerHTML = '';
   }
@@ -1004,6 +1046,7 @@
       v.textContent = `Con queste ipotesi, affittare conviene: dopo ${yrs} anni saresti avanti di ${fmtEUR0.format(-diff)}.`;
     }
 
+    rbState = { buy: buyArr, rent: rentArr, beYear };
     $('rb_chart').innerHTML = lineChart(
       [{ data: rentArr, color: 'var(--muted)' }, { data: buyArr, color: 'var(--accent)' }],
       { breakevenYear: beYear }
@@ -1092,6 +1135,16 @@
 
   // --- Wiring --------------------------------------------------------------
   for (const el of [cost, ltv, loan, rate, years]) el.addEventListener('input', recompute);
+  downEl.addEventListener('input', () => {
+    const d = getDerived();
+    const a = parseFloat(downEl.value), c = parseFloat(cost.value), l = parseFloat(ltv.value);
+    if (a >= 0) {
+      if (d === 'ltv' && c > 0) loan.value = String(Math.max(0, Math.round(c - a)));
+      else if (d === 'cost' && l > 0 && l < 100) loan.value = String(Math.round(a * l / (100 - l)));
+    }
+    recompute();
+  });
+  downEl.addEventListener('blur', recompute); // snap back to the canonical value after typing
   for (const el of Object.values(ep)) el.addEventListener('input', computeExtra);
   income.addEventListener('input', () => { if (lastM) updateAffordability(lastM.M); else updateAffordability(NaN); });
   for (const el of Object.values(rb)) el.addEventListener('input', computeRentVsBuy);
@@ -1102,6 +1155,7 @@
     g.addEventListener('change', renderDebtSection);
   }
   initSplitTooltip();
+  initRbTooltip();
 
   const themeSel = $('theme');
   const applyTheme = v => {
