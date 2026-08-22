@@ -24,7 +24,8 @@ PagoMutuo answers the questions you actually ask before signing a mortgage: *wha
 
 The core UI, styles, calculations, and hand-rolled SVG charts live in `index.html`; `sw.js`, the manifest, and icons add offline/PWA support. There is no build step, runtime dependency, tracking, backend, or third-party request. Your numbers never leave the browser.
 
-> **Live:** https://pagomutuo.netlify.app/
+> **Canonical live site:** https://pagomutuo.netlify.app/
+> **GitHub Pages mirror:** https://montanarograziano.github.io/pagomutuo/
 
 ## Features
 
@@ -90,7 +91,9 @@ GitHub Actions runs the same command on pushes and pull requests.
 
 ## Deploy
 
-Push to `main`. Netlify serves the repository root as-is (see `netlify.toml`), with no build command.
+Push to `main`. Netlify serves the repository root as-is (see `netlify.toml`), with no build command. The same commit also deploys a GitHub Pages mirror through `.github/workflows/pages.yml`.
+
+Netlify remains canonical because it applies the security headers in `_headers`; GitHub Pages hosts the static mirror but does not interpret that Netlify-specific file.
 
 ## Project structure
 
@@ -103,6 +106,7 @@ Push to `main`. Netlify serves the repository root as-is (see `netlify.toml`), w
 | `robots.txt`, `_headers` | Search-crawler policy and security headers |
 | `netlify.toml` | Publish root, no build step |
 | `verify.mjs`, `.github/workflows/verify.yml` | Dependency-free checks and CI |
+| `.github/workflows/pages.yml` | GitHub Pages mirror deployment |
 | `SECURITY.md` | Private vulnerability-reporting policy |
 | `LICENSE` | MIT license |
 
