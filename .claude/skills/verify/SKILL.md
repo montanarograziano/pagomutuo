@@ -5,7 +5,13 @@ description: How to run and drive pagomutuo locally to verify changes end-to-end
 
 # Verifying pagomutuo
 
-Single static page (`index.html`, all logic inline). No build step, no tests.
+Single static page (`index.html`, all logic inline). No build step or runtime dependencies.
+
+Run the dependency-free automated check first:
+
+```bash
+node verify.mjs
+```
 
 ## Launch
 

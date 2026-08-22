@@ -1,5 +1,6 @@
-# Local Playwright MCP artifacts (snapshots, console logs)
+# Local Playwright artifacts (snapshots, console logs)
 .playwright-mcp/
+.playwright-cli/
 
 # Netlify CLI state (site id), if you ever use the CLI
 .netlify/

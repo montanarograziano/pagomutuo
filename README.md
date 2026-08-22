@@ -4,13 +4,13 @@
 
 # PagoMutuo
 
-**A fast, private, single-file Italian mortgage calculator.**
+**A fast, private Italian mortgage calculator.**
 
-Ammortamento alla francese, tasso fisso. No build step, no dependencies, no tracking. Just one `index.html`.
+Ammortamento alla francese, tasso fisso. No build step, runtime dependencies, or tracking.
 
 [![Live demo](https://img.shields.io/badge/demo-pagomutuo.netlify.app-3a7d5e?style=flat-square)](https://pagomutuo.netlify.app/)
 ![Zero dependencies](https://img.shields.io/badge/dependencies-0-3a7d5e?style=flat-square)
-![Single file](https://img.shields.io/badge/build-none-3a7d5e?style=flat-square)
+![Vanilla JavaScript](https://img.shields.io/badge/JavaScript-vanilla-3a7d5e?style=flat-square)
 ![PWA](https://img.shields.io/badge/PWA-installable%20%2B%20offline-3a7d5e?style=flat-square)
 ![Privacy](https://img.shields.io/badge/data-stays%20in%20your%20browser-3a7d5e?style=flat-square)
 
@@ -22,10 +22,9 @@ Ammortamento alla francese, tasso fisso. No build step, no dependencies, no trac
 
 PagoMutuo answers the questions you actually ask before signing a mortgage: *what is the monthly payment, how much interest will I really pay, can I afford it, is it smarter to buy or keep renting, and what happens if I pay some of it back early?*
 
-It is a **single self-contained HTML page**. Open it and it works. Everything (markup, styles, logic, hand-rolled SVG charts) lives in one file, with zero libraries and zero network calls. Your numbers never leave the browser: they are kept only in `localStorage` and, if you choose to share a scenario, in the URL hash.
+The core UI, styles, calculations, and hand-rolled SVG charts live in `index.html`; `sw.js`, the manifest, and icons add offline/PWA support. There is no build step, runtime dependency, tracking, backend, or third-party request. Your numbers never leave the browser.
 
 > **Live:** https://pagomutuo.netlify.app/
-> The site is intentionally unlisted (`noindex` meta, `robots.txt` and an `X-Robots-Tag` header keep it out of search engines), but anyone with the link can open it.
 
 ## Features
 
@@ -48,7 +47,7 @@ It is a **single self-contained HTML page**. Open it and it works. Everything (m
 **Affitto vs Acquisto**
 - Net-worth-at-horizon model comparing buying against renting-and-investing-the-difference
 - Buy-side assumptions are pre-filled from the main calculator but fully editable in isolation, so the main result never changes
-- Break-even point and a breakdown of where every euro goes over the horizon
+- Net-worth trajectory and a breakdown of where every euro goes over the horizon
 
 **Quality of life**
 - Light / dark / auto themes
@@ -69,7 +68,7 @@ Accessory purchase costs (notary, taxes, agency) and the full TAEG are deliberat
 
 ## Run locally
 
-Everything is in `index.html`.
+It is a static site with no build step.
 
 ```bash
 python3 -m http.server 8000
@@ -79,26 +78,45 @@ python3 -m http.server 8000
 
 Opening the file directly in a browser also works, but the service worker (offline support) only registers over http(s).
 
+## Verify
+
+The dependency-free check covers the mortgage schedule invariants, static assets, manifest parsing, and the CSP hash:
+
+```bash
+node verify.mjs
+```
+
+GitHub Actions runs the same command on pushes and pull requests.
+
 ## Deploy
 
-Push to `main`. Netlify auto-deploys the repo root as-is (see `netlify.toml`), no build command, in about 30 seconds.
-
-> **Note:** because the service worker is network-first with cache fallback, the first load right after a deploy can serve the previous version once. A refresh picks up the new one.
+Push to `main`. Netlify serves the repository root as-is (see `netlify.toml`), with no build command.
 
 ## Project structure
 
 | File | Purpose |
-|---|---|
-| `index.html` | The entire app: markup, styles, and logic |
-| `sw.js` | Service worker (network-first, cache `pagomutuo-v1`) |
+| --- | --- |
+| `index.html` | The calculator UI, styles, and logic |
+| `sw.js` | Network-first service worker with offline fallback |
 | `manifest.webmanifest` | PWA manifest (standalone display, icons) |
 | `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` | App icons |
-| `robots.txt`, `_headers` | Keep the site out of search engines |
+| `robots.txt`, `_headers` | Search-crawler policy and security headers |
 | `netlify.toml` | Publish root, no build step |
+| `verify.mjs`, `.github/workflows/verify.yml` | Dependency-free checks and CI |
+| `SECURITY.md` | Private vulnerability-reporting policy |
+| `LICENSE` | MIT license |
 
 ## Privacy
 
-No analytics, no cookies, no third-party requests, no backend. Every calculation runs in your browser. The only stored data is your last inputs (in `localStorage`, on your device) and whatever you deliberately encode into a share link.
+No analytics, cookies, third-party requests, or backend. Every calculation runs in your browser. Calculator inputs are persisted in `localStorage` on your device; **Reimposta valori** clears them. Shared scenarios are encoded in the URL hash, which browsers do not send to the server. Net monthly income is deliberately excluded from share links. The service worker caches only static app assets for offline use.
+
+## Security
+
+Please report vulnerabilities privately as described in [SECURITY.md](SECURITY.md). Security headers restrict scripts, framing, browser permissions, and cross-origin behavior.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
 
 ## Disclaimer
 

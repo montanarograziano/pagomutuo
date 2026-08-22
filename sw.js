@@ -1,5 +1,5 @@
 // Network-first with cache fallback: always fresh online, still works offline.
-const CACHE = 'pagomutuo-v1';
+const CACHE = 'pagomutuo-v2';
 const ASSETS = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
@@ -18,16 +18,17 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  if (req.method !== 'GET' || !req.url.startsWith(location.origin + '/')) return;
   e.respondWith(
     fetch(req)
-      .then((res) => {
-        const copy = res.clone();
-        caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
+      .then(async (res) => {
+        if (res.ok) {
+          try { await (await caches.open(CACHE)).put(req, res.clone()); } catch (_) {}
+        }
         return res;
       })
-      .catch(() =>
-        caches.match(req, { ignoreSearch: true }).then((m) => m || caches.match('./'))
-      )
+      .catch(() => caches.match(req, { ignoreSearch: true }).then((m) =>
+        m || (req.mode === 'navigate' ? caches.match('./') : Response.error())
+      ))
   );
 });

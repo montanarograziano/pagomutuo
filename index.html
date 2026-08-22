@@ -1,15 +1,22 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="it">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Calcolatore mutuo italiano, privato e senza dipendenze, con ammortamento, sostenibilità, estinzione anticipata e confronto affitto-acquisto.">
+<link rel="canonical" href="https://pagomutuo.netlify.app/">
+<meta property="og:title" content="PagoMutuo — Calcolatore mutuo italiano">
+<meta property="og:description" content="Calcola rata, ammortamento, sostenibilità, estinzione anticipata e affitto vs acquisto.">
+<meta property="og:url" content="https://pagomutuo.netlify.app/">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://pagomutuo.netlify.app/icon-512.png">
+<meta name="twitter:card" content="summary">
 <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b1220" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%233a7d5e'/><polygon points='50,20 86,52 76,52 76,80 24,80 24,52 14,52' fill='white'/><rect x='44' y='60' width='12' height='20' fill='%233a7d5e'/></svg>">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<title>Calcolatore Mutuo (ammortamento alla francese)</title>
+<title>PagoMutuo — Calcolatore mutuo italiano</title>
 <style>
   :root {
     color-scheme: light;
@@ -265,7 +272,6 @@
   .rb-verdict.rent { background: var(--warn-bg); color: var(--warn-fg); }
   .rb-sub { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--accent-strong); margin: 1.5rem 0 0.85rem; }
   .rb-recap { background: var(--input-bg); border: 1px solid var(--border); border-radius: var(--radius-field); padding: 0.8rem 0.9rem; margin: 1rem 0 0.25rem; }
-  .rb-recap .lab { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
   .rb-recap-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-top: 0.55rem; }
   .rb-recap-grid .rk { display: block; font-size: 0.78rem; color: var(--muted); }
   .rb-recap-grid .rv { display: block; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -332,7 +338,7 @@
     <div class="grid2">
       <div class="field">
         <label for="rate">Tasso annuo fisso (%)</label>
-        <input id="rate" type="number" min="0" step="0.01" value="3.20">
+        <input id="rate" type="number" min="0" max="100" step="0.01" value="3.20">
       </div>
       <div class="field">
         <label for="years">Durata (anni)</label>
@@ -418,7 +424,7 @@
 
   <details class="card" id="sec_ep">
     <summary class="card-title">Estinzione anticipata parziale</summary>
-    <p class="note">Versamenti extra abbattono il capitale residuo: a parità di rata il mutuo finisce prima e paghi meno interessi. Per l'abitazione principale non ci sono penali (legge Bersani).</p>
+    <p class="note">Versamenti extra abbattono il capitale residuo: a parità di rata il mutuo finisce prima e paghi meno interessi. In molti mutui immobiliari stipulati da persone fisiche non sono previste penali; verifica il contratto e la normativa applicabile.</p>
     <div class="grid2">
       <div class="field">
         <label for="ep_monthly">Extra mensile costante (€)</label>
@@ -460,7 +466,7 @@
       </div>
       <div class="field">
         <label for="rb_invest">Rendimento investimenti (%/anno)</label>
-        <input id="rb_invest" type="number" step="0.1" value="4">
+        <input id="rb_invest" type="number" min="-99.9" max="100" step="0.1" value="4">
         <span class="fh">Quanto rende la liquidità investita. Ipotesi più sensibile del modello.</span>
       </div>
     </div>
@@ -480,7 +486,7 @@
       </div>
       <div class="field">
         <label for="rb_rate">Tasso annuo (%)</label>
-        <input id="rb_rate" type="number" min="0" step="0.01">
+        <input id="rb_rate" type="number" min="0" max="100" step="0.01">
         <span class="fh">Tasso fisso del mutuo.</span>
       </div>
       <div class="field">
@@ -490,7 +496,7 @@
       </div>
       <div class="field">
         <label for="rb_appr">Rivalutazione immobile (%/anno)</label>
-        <input id="rb_appr" type="number" step="0.1" value="1.5">
+        <input id="rb_appr" type="number" min="-99.9" max="100" step="0.1" value="1.5">
         <span class="fh">Crescita stimata del valore della casa.</span>
       </div>
       <div class="field">
@@ -504,6 +510,7 @@
         <span class="fh">Notaio, imposte, agenzia. Oltre l'anticipo.</span>
       </div>
     </div>
+    <div id="rb_err" class="err"></div>
     <div class="rb-recap" style="margin-top:0.6rem">
       <div class="rb-recap-grid">
         <div><span class="rk">Rata mensile risultante</span><span class="rv" id="rb_rata_out">—</span></div>
@@ -520,7 +527,7 @@
       </div>
       <div class="field">
         <label for="rb_infl">Inflazione affitto (%/anno)</label>
-        <input id="rb_infl" type="number" step="0.1" value="2">
+        <input id="rb_infl" type="number" min="-99.9" max="100" step="0.1" value="2">
         <span class="fh">Aumento medio annuo del canone.</span>
       </div>
     </div>
@@ -533,7 +540,6 @@
 
     <div class="out">
       <div class="k">Differenza (compra − affitta)</div><div class="v" id="rb_diff">—</div>
-      <div class="k">Punto di pareggio</div><div class="v" id="rb_be">—</div>
     </div>
 
     <div id="rb_verdict" class="rb-verdict" hidden></div>
@@ -561,7 +567,7 @@
       <div class="k">Affitto totale (perso) = totale uscite</div><div class="v big" id="exp_rent">—</div>
     </div>
 
-    <small class="note">Il punto di pareggio arriva spesso molto presto perché l'anticipo conta come patrimonio (valore nella casa) fin dal giorno dell'acquisto: non significa che comprare "si ripaghi" in quell'anno. Patrimonio "sulla carta": non sottrae i costi di vendita dell'immobile a fine orizzonte. Il rendimento degli investimenti è l'ipotesi più sensibile. Per i costi iniziali d'acquisto: <a class="ext-link" href="https://casaninja.it/calcolatore" target="_blank" rel="noopener noreferrer">stima con CasaNinja →</a></small>
+    <small class="note">Patrimonio "sulla carta": non sottrae i costi di vendita dell'immobile a fine orizzonte. Il rendimento degli investimenti è l'ipotesi più sensibile. Per i costi iniziali d'acquisto: <a class="ext-link" href="https://casaninja.it/calcolatore" target="_blank" rel="noopener noreferrer">stima con CasaNinja →</a></small>
   </details>
 
 <script>
@@ -576,7 +582,7 @@
   const fmtPct = new Intl.NumberFormat('it-IT', { style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const fmtInt = new Intl.NumberFormat('it-IT');
   const axisFmt = v => Math.abs(v) >= 1000 ? Math.round(v / 1000) + 'k' : String(Math.round(v));
-  const numOr = (s, d) => { const x = parseFloat(s); return (s !== '' && isFinite(x)) ? x : d; };
+  const numOr = (s, d) => { const x = parseFloat(s); return (s !== '' && Number.isFinite(x)) ? x : d; };
 
   // Shared SVG geometry: the tooltip hit-testing must match the chart padding.
   const CH = { W: 360, L: 40, R: 10 };
@@ -598,6 +604,11 @@
   let lastM = null; // last computed mortgage { C, P, M, n, r, rows, down }
 
   const setText = (id, v) => { const el = $(id); if (el) el.textContent = v; };
+  const setHtml = (el, html) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    el.replaceChildren(range.createContextualFragment(html));
+  };
   const getDerived = () => document.querySelector('input[name=derive]:checked').value;
 
   function applyDerivedUI() {
@@ -683,8 +694,8 @@
     const annual = parseFloat(rate.value);
     const n = Math.round(parseFloat(years.value) * 12);
 
-    if (!(P >= 0) || !(annual >= 0) || !(n > 0)) {
-      err.textContent = err.textContent || 'Controlla tasso e durata.';
+    if (!(P >= 0) || !(annual >= 0 && annual <= 100) || !(n >= 12 && n <= 600)) {
+      err.textContent = err.textContent || 'Controlla tasso e durata (massimo 50 anni).';
       return clearAll();
     }
 
@@ -735,7 +746,7 @@
   function updateAffordability(M) {
     const box = $('aff');
     const inc = parseFloat(income.value);
-    if (!isFinite(M) || M <= 0 || !(inc > 0)) { box.hidden = true; box.className = 'aff'; return; }
+    if (!Number.isFinite(M) || M <= 0 || !(inc > 0)) { box.hidden = true; box.className = 'aff'; return; }
     const ratio = M / inc;
     let cls = 'good', msg = 'sostenibile';
     if (ratio > 0.35) { cls = 'bad'; msg = 'oltre la soglia bancaria (~35%)'; }
@@ -748,7 +759,6 @@
 
   // --- SVG line chart ------------------------------------------------------
   function lineChart(series, opts) {
-    opts = opts || {};
     const W = CH.W, H = 180, pad = { l: CH.L, r: CH.R, t: 10, b: 20 };
     const xs = series.flatMap(s => s.data.map(d => d.x));
     const ys = series.flatMap(s => s.data.map(d => d.y));
@@ -766,10 +776,6 @@
     svg += `<text x="${X(minX).toFixed(1)}" y="${H - 5}" text-anchor="start" font-size="9" fill="var(--muted)">${minX}</text>`;
     svg += `<text x="${X(maxX).toFixed(1)}" y="${H - 5}" text-anchor="end" font-size="9" fill="var(--muted)">${maxX} ${opts.xUnit || 'aa'}</text>`;
 
-    if (opts.breakevenYear != null) {
-      const x = X(opts.breakevenYear);
-      svg += `<line x1="${x.toFixed(1)}" y1="${pad.t}" x2="${x.toFixed(1)}" y2="${H - pad.b}" stroke="var(--accent)" stroke-width="1" stroke-dasharray="3 3"/>`;
-    }
     series.forEach(s => {
       const pts = s.data.map(d => `${X(d.x).toFixed(1)},${Y(d.y).toFixed(1)}`).join(' ');
       if (s.fill) {
@@ -823,7 +829,6 @@
   // Stacked area (as in a bank "piano di ammortamento"):
   // quota interessi on the bottom, quota capitale on top; the two sum to the payment per period.
   function stackedArea(periods, opts) {
-    opts = opts || {};
     const W = CH.W, H = 190, pad = { l: CH.L, r: CH.R, t: 12, b: 26 };
     const n = periods.length;
     const maxY = Math.max(1, ...periods.map(p => p.interest + p.principal));
@@ -854,9 +859,9 @@
   function renderDebtSection() {
     if (!lastM || !lastM.rows.length) {
       debtState = { periods: [], size: currentSize() };
-      $('split_chart').innerHTML = '';
-      $('amort_body').innerHTML = '';
-      $('amort_foot').innerHTML = '';
+      $('split_chart').replaceChildren();
+      $('amort_body').replaceChildren();
+      $('amort_foot').replaceChildren();
       $('split_tip').hidden = true;
       $('split_guide').hidden = true;
       return;
@@ -866,16 +871,16 @@
     const periods = aggregate(lastM.rows, size);
     debtState = { periods, size };
 
-    $('split_chart').innerHTML = stackedArea(periods, { xUnit: u.axis });
+    setHtml($('split_chart'), stackedArea(periods, { xUnit: u.axis }));
 
     $('amort_period_head').textContent = u.name;
-    $('amort_body').innerHTML = periods.map(p =>
+    setHtml($('amort_body'), periods.map(p =>
       `<tr><td>${p.i}</td><td>${fmtEUR0.format(p.interest)}</td><td>${fmtEUR0.format(p.principal)}</td><td>${fmtEUR0.format(p.endBalance)}</td></tr>`
-    ).join('');
+    ).join(''));
     const totI = periods.reduce((s, p) => s + p.interest, 0);
     const totC = periods.reduce((s, p) => s + p.principal, 0);
-    $('amort_foot').innerHTML =
-      `<tr><td>Totale</td><td>${fmtEUR0.format(totI)}</td><td>${fmtEUR0.format(totC)}</td><td></td></tr>`;
+    setHtml($('amort_foot'),
+      `<tr><td>Totale</td><td>${fmtEUR0.format(totI)}</td><td>${fmtEUR0.format(totC)}</td><td></td></tr>`);
   }
 
   // Tap / hover inspection on a chart: `lookup()` returns { n, html(idx) }
@@ -892,7 +897,7 @@
       const plotFrac = ((ev.clientX - rect.left) / rect.width * CH.W - CH.L) / (CH.W - CH.L - CH.R);
       const idx = Math.round(Math.max(0, Math.min(1, plotFrac)) * (info.n - 1));
       tip.hidden = false; guide.hidden = false;
-      tip.innerHTML = info.html(idx);
+      setHtml(tip, info.html(idx));
       const sx = CH.L + (idx / Math.max(1, info.n - 1)) * (CH.W - CH.L - CH.R);
       const px = (rect.left - wrect.left) + (sx / CH.W) * rect.width;
       guide.style.left = px.toFixed(1) + 'px';
@@ -923,14 +928,13 @@
       return { n, html: idx => {
         const b = rbState.buy[idx], r = rbState.rent[idx], d = b.y - r.y;
         const head = b.x === 0 ? 'Inizio' : `Anno ${b.x}`;
-        const be = rbState.beYear != null && b.x === rbState.beYear ? ' · pareggio' : '';
-        return `<strong>${head}${be}</strong><br>Comprando ${fmtEUR0.format(b.y)}<br>Affittando ${fmtEUR0.format(r.y)}<br>Differenza ${d >= 0 ? '+' : '−'} ${fmtEUR0.format(Math.abs(d))}`;
+        return `<strong>${head}</strong><br>Comprando ${fmtEUR0.format(b.y)}<br>Affittando ${fmtEUR0.format(r.y)}<br>Differenza ${d >= 0 ? '+' : '−'} ${fmtEUR0.format(Math.abs(d))}`;
       } };
     });
   }
 
   // --- Rent vs buy ---------------------------------------------------------
-  let rbState = { buy: [], rent: [], beYear: null }; // yearly net-worth points for the tooltip
+  let rbState = { buy: [], rent: [] }; // yearly net-worth points for the tooltip
 
   function syncRbPlaceholders() {
     if (!lastM) return;
@@ -940,19 +944,20 @@
     rb.dur.placeholder = String(Math.round(lastM.years));
   }
 
-  function clearRentVsBuy() {
-    ['rb_buy','rb_rentnw','rb_diff','rb_be','rb_rata_out','rb_loan_out',
+  function clearRentVsBuy(message = '') {
+    ['rb_buy','rb_rentnw','rb_diff','rb_rata_out','rb_loan_out',
      'exp_down','exp_prin','exp_int','exp_own','exp_oneoff','exp_buytot','exp_rent']
       .forEach(id => setText(id, '—'));
     setText('rb_buy_sub', '');
     setText('rb_rent_sub', '');
+    setText('rb_err', message);
     $('rb_verdict').hidden = true;
-    $('rb_chart').innerHTML = '';
+    $('rb_chart').replaceChildren();
     $('rb_tip').hidden = true;
     $('rb_guide').hidden = true;
-    rbState = { buy: [], rent: [], beYear: null };
-    $('exp_chart').innerHTML = '';
-    $('exp_legend').innerHTML = '';
+    rbState = { buy: [], rent: [] };
+    $('exp_chart').replaceChildren();
+    $('exp_legend').replaceChildren();
   }
 
   function computeRentVsBuy() {
@@ -961,8 +966,13 @@
     // Buy scenario: own editable fields, defaulting to the mortgage above when left blank.
     const cost = Math.max(0, numOr(rb.cost.value, lastM.C));
     const down = Math.max(0, numOr(rb.down.value, lastM.down));
-    const annual = Math.max(0, numOr(rb.rate.value, lastM.annual));
-    const yearsMort = Math.max(1, Math.round(numOr(rb.dur.value, lastM.years)));
+    if (down > cost) { clearRentVsBuy("L'anticipo non può superare il prezzo dell'immobile."); return; }
+    const annual = numOr(rb.rate.value, lastM.annual);
+    const yearsMort = Math.round(numOr(rb.dur.value, lastM.years));
+    if (!(annual >= 0 && annual <= 100) || !(yearsMort >= 1 && yearsMort <= 50)) {
+      clearRentVsBuy('Controlla tasso e durata del mutuo (massimo 50 anni).');
+      return;
+    }
     const loan = Math.max(0, cost - down);
     const rMonthly = annual / 100 / 12;
     const nMort = yearsMort * 12;
@@ -971,12 +981,14 @@
     setText('rb_rata_out', fmtEUR.format(rata));
     setText('rb_loan_out', fmtEUR0.format(loan));
 
-    const yrs = Math.max(1, Math.round(numOr(rb.years.value, 10)));
+    const yrs = Math.round(numOr(rb.years.value, 10));
     const rent0 = numOr(rb.rent.value, 0);
-    if (!(rent0 >= 0)) { clearRentVsBuy(); return; }
-    const infl = numOr(rb.infl.value, 0) / 100;
-    const appr = numOr(rb.appr.value, 0) / 100;
-    const inv = numOr(rb.invest.value, 0) / 100;
+    const percentages = [rb.infl, rb.appr, rb.invest].map(el => numOr(el.value, 0));
+    if (!(yrs >= 1 && yrs <= 50) || !(rent0 >= 0) || percentages.some(v => v <= -100 || v > 100)) {
+      clearRentVsBuy('Controlla orizzonte e percentuali (da −99,9% a 100%).');
+      return;
+    }
+    const [infl, appr, inv] = percentages.map(v => v / 100);
     const own = Math.max(0, numOr(rb.own.value, 0));
     const oneoff = Math.max(0, numOr(rb.oneoff.value, 0));
 
@@ -987,7 +999,6 @@
     let buyerPot = 0;
     let balance = loan;
     let rent = rent0;
-    let beMonth = -1;
     let intPaid = 0, prinPaid = 0, rentPaid = 0, rataPaid = 0; // cumulative outflows
 
     const buyArr = [{ x: 0, y: (cost - balance) + buyerPot }];
@@ -1018,7 +1029,6 @@
       const homeVal = cost * Math.pow(1 + appr, m / 12);
       const buyNW = (homeVal - balance) + buyerPot;
       const rentNW = renterPot;
-      if (beMonth < 0 && buyNW >= rentNW) beMonth = m;
       if (m % 12 === 0) { buyArr.push({ x: m / 12, y: buyNW }); rentArr.push({ x: m / 12, y: rentNW }); }
     }
 
@@ -1027,14 +1037,12 @@
     const houseEqFinal = cost * Math.pow(1 + appr, months / 12) - balance; // home value net of residual debt
     const liquidFinal = buyerPot;                                          // invested surplus (cash)
     const diff = buyFinal - rentFinal;
-    const beYear = beMonth < 0 ? null : Math.ceil(beMonth / 12);
 
     setText('rb_buy', fmtEUR0.format(buyFinal));
     setText('rb_rentnw', fmtEUR0.format(rentFinal));
     setText('rb_buy_sub', `casa ${fmtEUR0.format(houseEqFinal)} (non liquida) + liquidi ${fmtEUR0.format(liquidFinal)}`);
     setText('rb_rent_sub', 'tutta liquidità');
     setText('rb_diff', (diff >= 0 ? '+ ' : '− ') + fmtEUR0.format(Math.abs(diff)));
-    setText('rb_be', beYear == null ? `oltre ${yrs} anni` : `~ ${beYear}° anno`);
 
     const v = $('rb_verdict');
     v.hidden = false;
@@ -1046,17 +1054,17 @@
       v.textContent = `Con queste ipotesi, affittare conviene: dopo ${yrs} anni saresti avanti di ${fmtEUR0.format(-diff)}.`;
     }
 
-    rbState = { buy: buyArr, rent: rentArr, beYear };
-    $('rb_chart').innerHTML = lineChart(
+    rbState = { buy: buyArr, rent: rentArr };
+    setHtml($('rb_chart'), lineChart(
       [{ data: rentArr, color: 'var(--muted)' }, { data: buyArr, color: 'var(--accent)' }],
-      { breakevenYear: beYear }
-    );
+      {}
+    ));
 
     // Expenses over the horizon: where every euro goes
     const ownTotal = own * months;
     const buyOut = down + rataPaid + ownTotal + oneoff;
     const COL = { anticipo: '#2f8f5b', capitale: '#74c69d', interessi: '#e08a4f', costi: '#c97a8a', oneoff: '#b08a40', affitto: '#8aa0b8' };
-    $('exp_chart').innerHTML = stackedBar([
+    setHtml($('exp_chart'), stackedBar([
       { label: 'Compri', segments: [
         { value: down, color: COL.anticipo },
         { value: prinPaid, color: COL.capitale },
@@ -1065,12 +1073,12 @@
         { value: oneoff, color: COL.oneoff },
       ] },
       { label: 'Affitti', segments: [{ value: rentPaid, color: COL.affitto }] },
-    ]);
-    $('exp_legend').innerHTML = [
+    ]));
+    setHtml($('exp_legend'), [
       ['Anticipo → casa', COL.anticipo], ['Capitale → casa', COL.capitale],
       ['Interessi (persi)', COL.interessi], ['Costi proprietà (persi)', COL.costi],
       ['Costi iniziali (persi)', COL.oneoff], ['Affitto (perso)', COL.affitto],
-    ].map(([name, c]) => `<span><span class="dot" style="background:${c}"></span>${name}</span>`).join('');
+    ].map(([name, c]) => `<span><span class="dot" style="background:${c}"></span>${name}</span>`).join(''));
 
     setText('exp_down', fmtEUR0.format(down));
     setText('exp_prin', fmtEUR0.format(prinPaid));
@@ -1127,10 +1135,10 @@
     setText('ep_saved_time', fmtDuration(n - months));
     setText('ep_int', fmtEUR0.format(totInt));
     setText('ep_saved_int', fmtEUR0.format(Math.max(0, baseInt - totInt)));
-    $('ep_chart').innerHTML = lineChart([
+    setHtml($('ep_chart'), lineChart([
       { data: baseCurve, color: 'var(--muted)' },
       { data: curve, color: 'var(--accent)', fill: true },
-    ], { xUnit: 'aa' });
+    ], { xUnit: 'aa' }));
   }
 
   // --- Wiring --------------------------------------------------------------
@@ -1175,6 +1183,7 @@
   const persistIds = ['cost','ltv','loan','rate','years','income',
     'rb_years','rb_invest','rb_cost','rb_down','rb_rate','rb_dur','rb_appr','rb_own','rb_oneoff','rb_rent','rb_infl',
     'ep_monthly','ep_oneoff','ep_year'];
+  const shareIds = persistIds.filter(id => id !== 'income');
 
   const sectionIds = ['sec_debt', 'sec_ep', 'sec_rb'];
 
@@ -1188,12 +1197,18 @@
   function applyState(s) {
     if (!s || typeof s !== 'object') return;
     for (const id of persistIds) {
-      if (s.f && s.f[id] != null && $(id)) $(id).value = s.f[id];
+      const el = $(id), val = s.f && s.f[id];
+      if (!el || val == null || val === '') continue;
+      const n = Number(val);
+      if (!Number.isFinite(n)) continue;
+      const min = el.min === '' ? -Infinity : Number(el.min);
+      const max = el.max === '' ? Infinity : Number(el.max);
+      el.value = String(Math.max(min, Math.min(max, n)));
     }
+    const allowed = { derive: ['loan', 'ltv', 'cost'], gran: ['1', '3', '6', '12'] };
     for (const [name, val] of [['derive', s.derive], ['gran', s.gran]]) {
-      if (!val) continue;
-      const radio = document.querySelector(`input[name=${name}][value="${val}"]`);
-      if (radio) radio.checked = true;
+      if (!allowed[name].includes(val)) continue;
+      document.querySelector(`input[name=${name}][value="${val}"]`).checked = true;
     }
     if (s.open) {
       for (const id of sectionIds) {
@@ -1213,7 +1228,7 @@
       const q = new URLSearchParams(location.hash.slice(1));
       if (!q.has('v')) return null;
       const s = { f: {}, derive: q.get('derive') || '', gran: q.get('gran') || '' };
-      for (const id of persistIds) if (q.has(id)) s.f[id] = q.get(id);
+      for (const id of shareIds) if (q.has(id)) s.f[id] = q.get(id);
       return s;
     } catch (_) { return null; }
   }
@@ -1221,7 +1236,7 @@
   function buildShareUrl() {
     const s = snapshotState();
     const q = new URLSearchParams({ v: '1', derive: s.derive, gran: s.gran });
-    for (const [k, val] of Object.entries(s.f)) if (val !== '') q.set(k, val);
+    for (const id of shareIds) if (s.f[id] !== '') q.set(id, s.f[id]);
     return location.origin + location.pathname + '#' + q.toString();
   }
 
@@ -1242,10 +1257,13 @@
 
   $('reset').addEventListener('click', () => {
     store.del(STATE_KEY);
-    location.href = location.pathname; // reload without hash → defaults
+    history.replaceState(null, '', location.pathname);
+    location.reload();
   });
 
   // --- Init ------------------------------------------------------------------
+  window.addEventListener('hashchange', () => location.reload());
+
   const hashState = readHash();
   if (hashState) applyState(hashState);
   else { try { applyState(JSON.parse(store.get(STATE_KEY) || 'null')); } catch (_) {} }
