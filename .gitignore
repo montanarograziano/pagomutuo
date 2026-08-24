@@ -2,8 +2,5 @@
 .playwright-mcp/
 .playwright-cli/
 
-# Netlify CLI state (site id), if you ever use the CLI
-.netlify/
-
 # macOS
 .DS_Store

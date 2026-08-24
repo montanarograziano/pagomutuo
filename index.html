@@ -2,14 +2,33 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
+<!-- Clickjacking defence, JS instead of a header. GitHub Pages serves no response
+     headers at all, so the X-Frame-Options: DENY that used to come from
+     netlify.toml/_headers is simply gone. A <meta http-equiv="Content-Security-Policy"
+     content="frame-ancestors ..."> is NOT a substitute: the CSP spec requires
+     browsers to ignore frame-ancestors (along with report-uri and sandbox) when
+     delivered via <meta>, only a real response header counts, and Chrome logs
+     exactly that to the console. This script runs before the CSP meta tag below
+     is parsed, so it is not itself subject to script-src and needs no hash.
+     Known gap: an attacker who frames this page inside an <iframe sandbox>
+     without allow-top-navigation blocks the reassignment below, so this is
+     weaker than the header it replaces. Accepted deliberately: this app has no
+     auth and no server, so clickjacking risk is low; this is defense in depth. -->
+<script>
+if (window.top !== window.self) {
+  window.top.location = window.self.location;
+}
+</script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-U4qVpEcRRB2RNk3osqGa2iscaXOKdmDA3jNGzrqyHP4='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Calcolatore mutuo italiano, privato e senza dipendenze, con ammortamento, sostenibilità, estinzione anticipata e confronto affitto-acquisto.">
-<link rel="canonical" href="https://pagomutuo.netlify.app/">
+<link rel="canonical" href="https://montanarograziano.github.io/pagomutuo/">
 <meta property="og:title" content="PagoMutuo — Calcolatore mutuo italiano">
 <meta property="og:description" content="Calcola rata, ammortamento, sostenibilità, estinzione anticipata e affitto vs acquisto.">
-<meta property="og:url" content="https://pagomutuo.netlify.app/">
+<meta property="og:url" content="https://montanarograziano.github.io/pagomutuo/">
 <meta property="og:type" content="website">
-<meta property="og:image" content="https://pagomutuo.netlify.app/icon-512.png">
+<meta property="og:image" content="https://montanarograziano.github.io/pagomutuo/icon-512.png">
 <meta name="twitter:card" content="summary">
 <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b1220" media="(prefers-color-scheme: dark)">

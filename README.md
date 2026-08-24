@@ -8,7 +8,7 @@
 
 Ammortamento alla francese, tasso fisso. No build step, runtime dependencies, or tracking.
 
-[![Live demo](https://img.shields.io/badge/demo-pagomutuo.netlify.app-3a7d5e?style=flat-square)](https://pagomutuo.netlify.app/)
+[![Live demo](https://img.shields.io/badge/demo-montanarograziano.github.io%2Fpagomutuo-3a7d5e?style=flat-square)](https://montanarograziano.github.io/pagomutuo/)
 ![Zero dependencies](https://img.shields.io/badge/dependencies-0-3a7d5e?style=flat-square)
 ![Vanilla JavaScript](https://img.shields.io/badge/JavaScript-vanilla-3a7d5e?style=flat-square)
 ![PWA](https://img.shields.io/badge/PWA-installable%20%2B%20offline-3a7d5e?style=flat-square)
@@ -24,33 +24,38 @@ PagoMutuo answers the questions you actually ask before signing a mortgage: *wha
 
 The core UI, styles, calculations, and hand-rolled SVG charts live in `index.html`; `sw.js`, the manifest, and icons add offline/PWA support. There is no build step, runtime dependency, tracking, backend, or third-party request. Your numbers never leave the browser.
 
-> **Canonical live site:** https://pagomutuo.netlify.app/
-> **GitHub Pages mirror:** https://montanarograziano.github.io/pagomutuo/
+> **Live site:** <https://montanarograziano.github.io/pagomutuo/>
 
 ## Features
 
 **Core calculator**
+
 - One field is auto-derived from the other two: pick whether to compute **importo finanziato**, **LTV**, or **costo immobile**
 - Monthly payment (rata), total interest, average yearly interest, interest-to-principal ratio, montante, and effective annual rate (TAE)
 - Upfront outlay (anticipo) in euro and as a share of the property price
 
 **Affordability**
+
 - Optional net monthly income input flags the rata against the usual bank thresholds (green under 30%, warning 30 to 35%, over-limit above 35%)
 
 **Piano di ammortamento**
+
 - Stacked-area chart of quota capitale vs quota interessi, with month / quarter / semester / year granularity
 - Tap or hover to inspect any period; full breakdown table with per-period and total figures
 
 **Estinzione anticipata parziale**
+
 - Model a recurring monthly extra and/or a one-off lump sum at a chosen year
 - See the new (shorter) duration, how much time you shave off, and the interest you save, plus a residual-debt comparison chart
 
 **Affitto vs Acquisto**
+
 - Net-worth-at-horizon model comparing buying against renting-and-investing-the-difference
 - Buy-side assumptions are pre-filled from the main calculator but fully editable in isolation, so the main result never changes
 - Net-worth trajectory and a breakdown of where every euro goes over the horizon
 
 **Quality of life**
+
 - Light / dark / auto themes
 - Inputs persisted per device
 - Shareable scenario links (encoded in the URL hash)
@@ -61,7 +66,7 @@ Accessory purchase costs (notary, taxes, agency) and the full TAEG are deliberat
 
 ## How to use it
 
-1. Open the [live demo](https://pagomutuo.netlify.app/) (or run it locally, see below).
+1. Open the [live demo](https://montanarograziano.github.io/pagomutuo/) (or run it locally, see below).
 2. In **Immobile e finanziamento**, choose which field to auto-derive, then fill in the other two.
 3. Set the rate and term under **Condizioni del mutuo**. Add your net monthly income to unlock the affordability check.
 4. Read the headline rata and cost breakdown, then expand the analysis sections for amortization, early repayment, and rent-vs-buy.
@@ -91,9 +96,9 @@ GitHub Actions runs the same command on pushes and pull requests.
 
 ## Deploy
 
-Push to `main`. Netlify serves the repository root as-is (see `netlify.toml`), with no build command. The same commit also deploys a GitHub Pages mirror through `.github/workflows/pages.yml`.
+Push to `main`. GitHub Actions (`.github/workflows/pages.yml`) publishes the repository root as-is to GitHub Pages, no build step.
 
-Netlify remains canonical because it applies the security headers in `_headers`; GitHub Pages hosts the static mirror but does not interpret that Netlify-specific file.
+GitHub Pages cannot set custom response headers, so security headers that used to live in `_headers` (Netlify-only) are now applied as far as a header-less static host allows: a `<meta http-equiv="Content-Security-Policy">` and `<meta name="referrer">` in `index.html`, plus an inline clickjacking-defence script (see the comment above it in `index.html` for exactly why and its known gap). The following headers have **no meta/JS equivalent** and are simply not sent: `X-Frame-Options`, `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy`, `Permissions-Policy`, `X-Content-Type-Options`, and the `Content-Type: application/manifest+json` override for `manifest.webmanifest`. The CSP's `frame-ancestors` directive is also dropped: the CSP spec requires browsers to ignore it when delivered via `<meta>`.
 
 ## Project structure
 
@@ -103,10 +108,9 @@ Netlify remains canonical because it applies the security headers in `_headers`;
 | `sw.js` | Network-first service worker with offline fallback |
 | `manifest.webmanifest` | PWA manifest (standalone display, icons) |
 | `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` | App icons |
-| `robots.txt`, `_headers` | Search-crawler policy and security headers |
-| `netlify.toml` | Publish root, no build step |
+| `robots.txt` | Search-crawler policy |
 | `verify.mjs`, `.github/workflows/verify.yml` | Dependency-free checks and CI |
-| `.github/workflows/pages.yml` | GitHub Pages mirror deployment |
+| `.github/workflows/pages.yml` | GitHub Pages deployment |
 | `SECURITY.md` | Private vulnerability-reporting policy |
 | `LICENSE` | MIT license |
 
@@ -116,7 +120,7 @@ No analytics, cookies, third-party requests, or backend. Every calculation runs 
 
 ## Security
 
-Please report vulnerabilities privately as described in [SECURITY.md](SECURITY.md). Security headers restrict scripts, framing, browser permissions, and cross-origin behavior.
+Please report vulnerabilities privately as described in [SECURITY.md](SECURITY.md). A `<meta>` Content-Security-Policy restricts scripts, an inline script blocks framing, and `<meta name="referrer" content="no-referrer">` suppresses the Referrer header. GitHub Pages does not let us send `X-Frame-Options`, `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy`, `Permissions-Policy`, or `X-Content-Type-Options`; see the Deploy section for details.
 
 ## License
 

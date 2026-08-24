@@ -4,8 +4,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const html = readFileSync('index.html', 'utf8');
-const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
-assert(script, 'inline script not found');
+const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+const script = scripts.find((s) => s.includes('const payment ='));
+assert(script, 'app inline script not found');
 new vm.Script(script); // syntax check without executing browser code
 
 const start = script.indexOf('const payment =');
@@ -42,7 +43,9 @@ try {
   assert.fail(`invalid manifest: ${error.message}`);
 }
 
+const cspMeta = html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/)?.[1];
+assert(cspMeta, 'CSP meta tag not found');
 const hash = createHash('sha256').update(script).digest('base64');
-assert(readFileSync('_headers', 'utf8').includes(`'sha256-${hash}'`), 'CSP script hash is stale');
+assert(cspMeta.includes(`'sha256-${hash}'`), 'CSP script hash is stale');
 
 process.stdout.write('PagoMutuo verification passed.\n');
