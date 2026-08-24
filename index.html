@@ -8,9 +8,11 @@
      content="frame-ancestors ..."> is NOT a substitute: the CSP spec requires
      browsers to ignore frame-ancestors (along with report-uri and sandbox) when
      delivered via <meta>, only a real response header counts, and Chrome logs
-     exactly that to the console. This script runs before the CSP meta tag below
-     is parsed, so it is not itself subject to script-src and needs no hash.
-     Known gap: an attacker who frames this page inside an <iframe sandbox>
+     exactly that to the console. This script is pinned by its own sha256 hash in
+     the script-src below. It would also survive unhashed, since a meta-delivered
+     CSP does not apply to content parsed before it, but relying on that would
+     make the defence depend on <head> ordering and fail silently the day someone
+     moves a tag. Known gap: an attacker who frames this page inside an <iframe sandbox>
      without allow-top-navigation blocks the reassignment below, so this is
      weaker than the header it replaces. Accepted deliberately: this app has no
      auth and no server, so clickjacking risk is low; this is defense in depth. -->
@@ -19,7 +21,7 @@ if (window.top !== window.self) {
   window.top.location = window.self.location;
 }
 </script>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-U4qVpEcRRB2RNk3osqGa2iscaXOKdmDA3jNGzrqyHP4='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-nuguIe3N6F/aBZeER2VtNsgp0Dv3ZXjxlQJFW5fkvjw=' 'sha256-U4qVpEcRRB2RNk3osqGa2iscaXOKdmDA3jNGzrqyHP4='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Calcolatore mutuo italiano, privato e senza dipendenze, con ammortamento, sostenibilità, estinzione anticipata e confronto affitto-acquisto.">
