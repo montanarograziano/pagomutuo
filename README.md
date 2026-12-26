@@ -26,6 +26,13 @@ The core UI, styles, calculations, and hand-rolled SVG charts live in `index.htm
 
 > **Live site:** <https://montanarograziano.github.io/pagomutuo/>
 
+## Screenshots
+
+<p>
+  <img src="docs/readme/result.png" width="400" alt="Result card for a 240,000 euro loan at 3.20% over 25 years: monthly payment of 1,163.23 euro, affordability at 33.24% of income, total interest and total cost">
+  <img src="docs/readme/amortization.png" width="400" alt="Amortization section: stacked area chart of principal versus interest per year, above a yearly breakdown table">
+</p>
+
 ## Features
 
 **Core calculator**
